@@ -11,13 +11,13 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
 
-/** The end effector: two rollers, each with its own TalonFX, spinning the same way. */
+//end effector w/ two rollers each w own talonfx spinning the same way
 public class EndEffector implements Mechanism {
   private final CANBus canBus = new CANBus(CAN_PORT);
   private final TalonFX topRoller = new TalonFX(TOP_ROLLER_ID, canBus);
   private final TalonFX bottomRoller = new TalonFX(BOTTOM_ROLLER_ID, canBus);
 
-  // One request per motor (same idea as flywheelDutyCycleOut in the shooter project).
+  // One request per motor 
   private final DutyCycleOut topRequest = new DutyCycleOut(0);
   private final DutyCycleOut bottomRequest = new DutyCycleOut(0);
 
@@ -39,13 +39,14 @@ public class EndEffector implements Mechanism {
     bottomRoller.getConfigurator().apply(bottomConfig);
   }
 
-  /** Sets both rollers to the same speed (-1.0 to 1.0). */
+
+  //btoh rollers to same speed (-1.0 to 1.0)
   private void setRollers(double speed) {
     topRoller.setControl(topRequest.withOutput(speed));
     bottomRoller.setControl(bottomRequest.withOutput(speed));
   }
 
-  /** Spins both rollers inward. Runs until cancelled (we bind it with whileTrue on R2). */
+  //both rollers spin inward (whileTrue on R2)
   public Command intake() {
     return run(coroutine -> {
           setRollers(INTAKE_SPEED);
@@ -54,7 +55,8 @@ public class EndEffector implements Mechanism {
         .named("EndEffector.Intake");
   }
 
-  /** Spins both rollers outward to spit the game piece out (bound with whileTrue on L2). */
+  //spins rollers outward 
+  //spit game piece out (whileTrue on L2)
   public Command outtake() {
     return run(coroutine -> {
           setRollers(OUTTAKE_SPEED);
@@ -63,10 +65,7 @@ public class EndEffector implements Mechanism {
         .named("EndEffector.Outtake");
   }
 
-  /**
-   * Stops both rollers. This is the default command: when you let go of R2 or L2, the intake or
-   * outtake command is cancelled and this one takes over, which stops the motors.
-   */
+  //stops the rolllers and sets as default command (letting go of r2 or l2, intake/outtake command cancelled and default takes over, stopping the motors)
   public Command stop() {
     return runRepeatedly(() -> setRollers(0.0)).named("EndEffector.Stop");
   }

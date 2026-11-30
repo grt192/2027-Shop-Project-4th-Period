@@ -15,38 +15,32 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
 
-/**
- * The elevator: two TalonFX motors (a leader and a follower) that move the end effector up and
- * down.
- *
- * <p>2027 note: this "implements Mechanism" (Commands v3). It used to be "extends SubsystemBase"
- * in Commands v2.
- */
-public class Elevator implements Mechanism {
+
+//elevator: two talonfx motors (leader/follower) that move the end effector up and down
+public class Elevator implements Mechanism { //replaced "extends subsystemBade"
   private final CANBus canBus = new CANBus(CAN_PORT);
   private final TalonFX leader = new TalonFX(LEADER_ID, canBus);
   private final TalonFX follower = new TalonFX(FOLLOWER_ID, canBus);
 
-  // Control requests are reused (not re-created every loop), same as in the shooter project.
+  //control requests are resused every loop
   private final PositionVoltage positionRequest = new PositionVoltage(0).withSlot(0);
   private final NeutralOut stopRequest = new NeutralOut();
 
   public Elevator() {
     TalonFXConfiguration config = new TalonFXConfiguration();
 
-    // Brake mode: when the motor isn't being told to move, it resists turning,
-    // so the elevator doesn't free-fall.
+    // Brake mode: motors resist turning when they arent told to move so that elevator doesnt free-fall
     config.MotorOutput.NeutralMode = NeutralModeValue.Brake;
     config.MotorOutput.Inverted = LEADER_INVERTED;
 
-    // PID gains (slot 0). kG + Elevator_Static adds a constant voltage to fight gravity.
+    // PID gains (slot 0). kG + Elevator_Static adds a constant voltage to fight gravity
     config.Slot0.kP = KP;
     config.Slot0.kI = KI;
     config.Slot0.kD = KD;
     config.Slot0.kG = KG;
     config.Slot0.GravityType = GravityTypeValue.Elevator_Static;
 
-    // Safety limits.
+    // Safety limits for current and voltage
     config.CurrentLimits
         .withStatorCurrentLimit(Amps.of(STATOR_CURRENT_LIMIT_AMPS))
         .withStatorCurrentLimitEnable(true);
@@ -57,49 +51,46 @@ public class Elevator implements Mechanism {
     leader.getConfigurator().apply(config);
     follower.getConfigurator().apply(config);
 
-    // The follower copies whatever the leader does.
+    // follower copies leader
     follower.setControl(new Follower(LEADER_ID, FOLLOWER_ALIGNMENT));
 
-    // No separate encoder: the TalonFX's built-in encoder counts rotations from wherever it is
-    // right now. We call this spot 0, so the elevator MUST be at the bottom when the robot turns on.
+
+    //no seperate encoder bc talonfx has a built in encoder that countrs rotations from where its at
+    //start: 0, elevator MSUT be at the bottom when the robot runs on
     leader.setPosition(0);
   }
 
-  /** Current elevator height, in motor rotations from the bottom. */
+  //current elevator height (in motor rotations from the bottom )
   public double getHeightRotations() {
     return leader.getPosition().getValueAsDouble();
   }
 
-  /**
-   * Moves the elevator to a height and keeps holding it there until another elevator command
-   * takes over.
-   */
+  
+
+  //moves elevator to a heigh and keeps holding it there until antother elevator command takes over
   private Command goToHeight(double targetRotations, String name) {
     return run(coroutine -> {
-          leader.setControl(positionRequest.withPosition(targetRotations));
-          // park() = "I'm done changing things, just stay running." The motor controller keeps
-          // holding the position on its own, so we don't need a loop here.
+          leader.setControl(positionRequest.withPosition(targetRotations)); //park = running forwver (motor holds position on its own)
           coroutine.park();
         })
         .named(name);
   }
 
-  /** Go to the high preset (bound to L1). */
+
+  //goes to preset heigh (when L1 pressed)
   public Command goHigh() {
     return goToHeight(HIGH_HEIGHT_ROTATIONS, "Elevator.GoHigh");
   }
 
-  /** Go to the low preset (bound to R1). */
+
+  //goes to lower preset height on R1
   public Command goLow() {
     return goToHeight(LOW_HEIGHT_ROTATIONS, "Elevator.GoLow");
   }
 
-  /**
-   * Stops driving the motors (brake mode still resists movement). Used as the default command,
-   * which runs whenever no other elevator command is running.
-   *
-   * <p>2027 note: runRepeatedly() is what used to be run() in Commands v2.
-   */
+
+  //stops driving the motors (brake mode still resists movement)
+  //default command = runs whenever no other elevator command is running
   public Command stop() {
     return runRepeatedly(() -> leader.setControl(stopRequest)).named("Elevator.Stop");
   }
