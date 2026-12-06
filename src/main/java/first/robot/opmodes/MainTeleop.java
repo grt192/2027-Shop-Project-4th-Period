@@ -8,9 +8,7 @@ import org.wpilib.command3.Command;
 import org.wpilib.opmode.OpMode;
 import org.wpilib.opmode.Teleop;
 
-//main teleop: one PS5 controller
-//@Teleop makes it show up in the driver station teleop list
-//bindings made here only exist while this opmode is running
+
 @Teleop(name = "Main Teleop")
 public class MainTeleop implements OpMode {
 
@@ -22,23 +20,23 @@ public class MainTeleop implements OpMode {
     var elevator = robot.elevator;
     var roller = robot.roller;
 
-    //left + right sticks are saved for swerve driving (added later)
+  
 
-    //---- d-pad: elevator heights (press once) ----
+    //d-pad: elevator heights on press
     controller.dpadDown().onTrue(elevator.goHome());
     controller.dpadLeft().onTrue(elevator.goToHumanIntake());
     controller.dpadRight().onTrue(elevator.goToLowShelf());
     controller.dpadUp().onTrue(elevator.goToHighShelf());
 
-    //d-pad right/up also remember which shelf R1 scores on
+    //d-pad right/upremembers which shelf it scored on
     controller.dpadRight().onTrue(selectShelf(LOW_SHELF_HEIGHT, "SelectLowShelf"));
     controller.dpadUp().onTrue(selectShelf(HIGH_SHELF_HEIGHT, "SelectHighShelf"));
 
-    //---- triggers: manual rollers (hold) ----
+    //-triggers hold fo rint ake/outtake
     controller.R2().whileTrue(roller.intake());
     controller.L2().whileTrue(roller.outtake());
 
-    //---- bumpers: full sequences (hold, let go to stop) ----
+    // bumpers: goes to theight then rolls (stops when button no longer held)
     //L1: elevator to human intake height, then intake
     controller.L1().whileTrue(ScoringCommands.fullIntake(elevator, roller));
     //R1: elevator to the selected shelf, then spit the game piece out
@@ -46,7 +44,7 @@ public class MainTeleop implements OpMode {
         ScoringCommands.fullScore(elevator, roller, () -> selectedShelfHeight));
   }
 
-  //tiny command that just saves which shelf was picked (uses no mechanisms, finishes instantly)
+  // saves which shelf was picked 
   private Command selectShelf(double height, String name) {
     return Command.noRequirements(coroutine -> selectedShelfHeight = height).named(name);
   }
