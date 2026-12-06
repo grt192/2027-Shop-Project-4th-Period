@@ -1,7 +1,16 @@
 package first.robot;
 
+import static first.robot.constants.SwerveConstants.*;
+import static first.robot.constants.VisionConstants.*;
+
 import first.robot.constants.AkitConstants;
 import first.robot.constants.ControllerConstants;
+import first.robot.mechanisms.drive.GyroIO;
+import first.robot.mechanisms.drive.GyroIOPigeon2;
+import first.robot.mechanisms.drive.ModuleIO;
+import first.robot.mechanisms.drive.ModuleIOSim;
+import first.robot.mechanisms.drive.ModuleIOTalonFX;
+import first.robot.mechanisms.drive.SwerveSubsystem;
 import first.robot.mechanisms.elevator.ElevatorIO;
 import first.robot.mechanisms.elevator.ElevatorIOSim;
 import first.robot.mechanisms.elevator.ElevatorIOTalonFX;
@@ -10,6 +19,10 @@ import first.robot.mechanisms.roller.RollerIO;
 import first.robot.mechanisms.roller.RollerIOSim;
 import first.robot.mechanisms.roller.RollerIOTalonFX;
 import first.robot.mechanisms.roller.RollerSubsystem;
+import first.robot.mechanisms.vision.VisionIO;
+import first.robot.mechanisms.vision.VisionIOPhotonVision;
+import first.robot.mechanisms.vision.VisionIOPhotonVisionSim;
+import first.robot.mechanisms.vision.VisionSubsystem;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedOpModeRobot;
 import org.littletonrobotics.junction.Logger;
@@ -19,33 +32,32 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.button.CommandDualSenseController;
 
-//top-level robot class: sets up advantagekit logging and creates all the mechanisms
-//LoggedOpModeRobot = advantagekit's version of OpModeRobot (finds @Teleop/@Autonomous classes the same way)
-//button bindings live in opmodes/MainTeleop.java
 public class Robot extends LoggedOpModeRobot {
-  //public so the opmodes can use them
+  //public so opmodes can use them
+  public final SwerveSubsystem swerve;
   public final ElevatorSubsystem elevator;
   public final RollerSubsystem roller;
+  public final VisionSubsystem vision;
   public final CommandDualSenseController controller =
       new CommandDualSenseController(ControllerConstants.CONTROLLER_PORT);
 
   public Robot() {
-    //---- advantagekit logging setup ----
+    // ADVANTAGEKIT LOGGING:
     Logger.recordMetadata("ProjectName", "2027-Shop-Project-4th-Period");
 
     switch (AkitConstants.CURRENT_MODE) {
       case REAL:
-        //real robot: save logs to a USB stick and send live data to advantagescope
+        //real robot: save logs + live data to advantagescope
         Logger.addDataReceiver(new WPILOGWriter());
         Logger.addDataReceiver(new NT4Publisher());
         break;
       case SIM:
-        //simulation: send live data to advantagescope
+        //sim: live data to advantagescope
         Logger.addDataReceiver(new NT4Publisher());
         break;
       case REPLAY:
-        //replay: read an old log and write a new one with "_sim" added to the name
-        setUseTiming(false); //run as fast as possible
+        //replay: reads old log, writes new one ending in _sim
+        setUseTiming(false);
         String logPath = LogFileUtil.findReplayLog();
         Logger.setReplaySource(new WPILOGReader(logPath));
         Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
@@ -53,28 +65,69 @@ public class Robot extends LoggedOpModeRobot {
     }
     Logger.start();
 
-    //---- pick real hardware, sim, or replay for each mechanism ----
+    // REAL, SIM, OR REPLAY FOR EACH MECHANISM:
     switch (AkitConstants.CURRENT_MODE) {
       case REAL:
+        swerve =
+            new SwerveSubsystem(
+                new GyroIOPigeon2(),
+                new ModuleIOTalonFX(FL_DRIVE_ID, FL_STEER_ID, FL_ENCODER_ID, FL_ENCODER_OFFSET),
+                new ModuleIOTalonFX(FR_DRIVE_ID, FR_STEER_ID, FR_ENCODER_ID, FR_ENCODER_OFFSET),
+                new ModuleIOTalonFX(BL_DRIVE_ID, BL_STEER_ID, BL_ENCODER_ID, BL_ENCODER_OFFSET),
+                new ModuleIOTalonFX(BR_DRIVE_ID, BR_STEER_ID, BR_ENCODER_ID, BR_ENCODER_OFFSET));
         elevator = new ElevatorSubsystem(new ElevatorIOTalonFX());
         roller = new RollerSubsystem(new RollerIOTalonFX());
+        vision =
+            new VisionSubsystem(
+                swerve::addVisionMeasurement,
+                new VisionIOPhotonVision(FRONT_LEFT_CAMERA_NAME, ROBOT_TO_FRONT_LEFT_CAMERA),
+                new VisionIOPhotonVision(FRONT_RIGHT_CAMERA_NAME, ROBOT_TO_FRONT_RIGHT_CAMERA),
+                new VisionIOPhotonVision(BACK_CAMERA_NAME, ROBOT_TO_BACK_CAMERA));
         break;
+
       case SIM:
+        //no sim gyro, swerve gets the angle from the wheels
+        swerve =
+            new SwerveSubsystem(
+                new GyroIO() {},
+                new ModuleIOSim(),
+                new ModuleIOSim(),
+                new ModuleIOSim(),
+                new ModuleIOSim());
         elevator = new ElevatorSubsystem(new ElevatorIOSim());
         roller = new RollerSubsystem(new RollerIOSim());
+        vision =
+            new VisionSubsystem(
+                swerve::addVisionMeasurement,
+                new VisionIOPhotonVisionSim(
+                    FRONT_LEFT_CAMERA_NAME, ROBOT_TO_FRONT_LEFT_CAMERA, swerve::getPose),
+                new VisionIOPhotonVisionSim(
+                    FRONT_RIGHT_CAMERA_NAME, ROBOT_TO_FRONT_RIGHT_CAMERA, swerve::getPose),
+                new VisionIOPhotonVisionSim(BACK_CAMERA_NAME, ROBOT_TO_BACK_CAMERA, swerve::getPose));
         break;
+
       default:
-        //replay: empty IO, all the data comes from the log file
+        //replay: empty IO, data comes from the log
+        swerve =
+            new SwerveSubsystem(
+                new GyroIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {});
         elevator = new ElevatorSubsystem(new ElevatorIO() {});
         roller = new RollerSubsystem(new RollerIO() {});
+        vision =
+            new VisionSubsystem(
+                swerve::addVisionMeasurement, new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
         break;
     }
   }
 
-  //runs every 20ms in every mode
+  //runs every 20ms
   @Override
   public void robotPeriodic() {
-    //runs the commands v3 scheduler (polls buttons, runs commands + each mechanism's periodic)
+    //runs commands v3 (buttons, commands, mechanism periodics)
     Scheduler.getDefault().run();
   }
 }

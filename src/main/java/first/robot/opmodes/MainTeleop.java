@@ -17,10 +17,19 @@ public class MainTeleop implements OpMode {
 
   public MainTeleop(Robot robot) {
     var controller = robot.controller;
+    var swerve = robot.swerve;
     var elevator = robot.elevator;
     var roller = robot.roller;
 
-  
+    //sticks: left = drive, right = turn (flipped bc up/left is negative)
+    swerve.setDefaultCommand(
+        swerve.joystickDrive(
+            () -> -controller.getLeftY(),
+            () -> -controller.getLeftX(),
+            () -> -controller.getRightX()));
+
+    //options: way the robot faces now = forward
+    controller.options().onTrue(swerve.resetHeading());
 
     //d-pad: elevator heights on press
     controller.dpadDown().onTrue(elevator.goHome());
@@ -44,7 +53,7 @@ public class MainTeleop implements OpMode {
         ScoringCommands.fullScore(elevator, roller, () -> selectedShelfHeight));
   }
 
-  // saves which shelf was picked 
+  // saves which shelf was picked
   private Command selectShelf(double height, String name) {
     return Command.noRequirements(coroutine -> selectedShelfHeight = height).named(name);
   }
