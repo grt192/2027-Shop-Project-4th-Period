@@ -55,6 +55,12 @@ wpi.java.runSimWithDebugJni = false
 // Set this to true to enable desktop support.
 def includeDesktopSupport = true
 
+// AdvantageKit: task for watching log replay (from the AdvantageKit template)
+task(replayWatch, type: JavaExec) {
+    mainClass = "org.littletonrobotics.junction.ReplayWatch"
+    classpath = sourceSets.main.runtimeClasspath
+}
+
 // Defining my dependencies. In this case, WPILib (+ friends), and vendor libraries.
 // Also defines JUnit 5.
 dependencies {
@@ -78,6 +84,10 @@ dependencies {
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // AdvantageKit: makes @AutoLog generate the "...AutoLogged" input classes
+    def akitJson = new groovy.json.JsonSlurper().parseText(new File(projectDir.getAbsolutePath() + "/vendordeps/AdvantageKit.json").text)
+    annotationProcessor "org.littletonrobotics.akit:akit-autolog:$akitJson.version"
 }
 
 test {
@@ -86,6 +96,7 @@ test {
 }
 
 // Simulation configuration (e.g. environment variables).
+// (AdvantageKit log REPLAY needs this set to false, leave true for normal simulation)
 wpi.sim.addGui().defaultEnabled = true
 wpi.sim.addDriverstation()
 

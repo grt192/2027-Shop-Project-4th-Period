@@ -1,0 +1,196 @@
+{
+  "name": "Shop Project 27 Field",
+  "isFTC": false,
+  "coordinateSystem": "wall-blue",
+  "rotations": [
+  { "axis": "x", "degrees": 90 },
+  { "axis": "z", "degrees": 180 }
+],
+"position": [3.6576, 2.286, 0],
+  "widthInches": 288,
+  "heightInches": 180,
+  "defaultOrigin": "blue",
+  "gamePieces": [],
+  "aprilTags": [
+    {
+      "variant": "36h11-6.5in",
+      "id": 1,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": -120.0
+        }
+      ],
+      "position": [
+        2.872685,
+        2.234587,
+        0.632125
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 2,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": -120.0
+        }
+      ],
+      "position": [
+        3.565591,
+        1.834537,
+        0.632125
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 3,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": 90.0
+        }
+      ],
+      "position": [
+        3.51155,
+        -2.24155,
+        0.37465
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 4,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": 90.0
+        }
+      ],
+      "position": [
+        2.35585,
+        -2.24155,
+        0.37465
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 5,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": 90.0
+        }
+      ],
+      "position": [
+        1.68275,
+        -1.770714,
+        0.881962
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 6,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": 90.0
+        }
+      ],
+      "position": [
+        0.14605,
+        -1.770714,
+        0.881962
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 7,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": 60.0
+        }
+      ],
+      "position": [
+        -2.872685,
+        -2.234587,
+        0.632125
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 8,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": 60.0
+        }
+      ],
+      "position": [
+        -3.565591,
+        -1.834537,
+        0.632125
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 9,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": -90.0
+        }
+      ],
+      "position": [
+        -3.51155,
+        2.24155,
+        0.37465
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 10,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": -90.0
+        }
+      ],
+      "position": [
+        -2.35585,
+        2.24155,
+        0.37465
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 11,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": -90.0
+        }
+      ],
+      "position": [
+        -1.68275,
+        1.770714,
+        0.881962
+      ]
+    },
+    {
+      "variant": "36h11-6.5in",
+      "id": 12,
+      "rotations": [
+        {
+          "axis": "z",
+          "degrees": -90.0
+        }
+      ],
+      "position": [
+        -0.14605,
+        1.770714,
+        0.881962
+      ]
+    }
+  ]
+}

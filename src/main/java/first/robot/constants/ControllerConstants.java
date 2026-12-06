@@ -1,9 +1,9 @@
 package first.robot.constants;
 
-
+//controller settings
 public final class ControllerConstants {
   private ControllerConstants() {}
-    //USB port of PS5 controller
 
-  public static final int MECH_CONTROLLER_PORT = 0;
+  //TODO: the USB port the PS5 controller shows up on in the driver station USB tab
+  public static final int CONTROLLER_PORT = 0;
 }
