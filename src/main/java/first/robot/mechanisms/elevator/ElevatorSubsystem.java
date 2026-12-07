@@ -60,7 +60,11 @@ public class ElevatorSubsystem implements Mechanism {
 
   //current height in meters (from the motor encoder)
   public double getHeight() {
-    return rotationsToHeight(inputs.positionRotations);
+    return rotationsToHeight(inputs.positionRotations);  //height
+  }
+
+   public double getRotations() {
+    return inputs.positionRotations;  //rotations
   }
 
   //height the CANrange sees (distance - distance at home)
