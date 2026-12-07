@@ -43,8 +43,8 @@ public class AssistedTeleop implements OpMode {
     controller.dpadUp().onTrue(selectShelf(false, "SelectHighShelf"));
 
     //triggers: hold for intake/outtake
-    controller.R2().whileTrue(superstructure.intake());
-    controller.L2().whileTrue(superstructure.outtake());
+    controller.L2().whileTrue(superstructure.intake());
+    controller.R2().whileTrue(superstructure.outtake());
 
     //bumpers: auto drive + elevator at the same time, then rollers (let go = you drive again)
     //L1: drive to human station + intake height, then intake
