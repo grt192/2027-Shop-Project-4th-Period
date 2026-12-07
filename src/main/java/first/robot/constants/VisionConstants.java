@@ -1,46 +1,50 @@
 package first.robot.constants;
 
+import first.robot.mechanisms.vision.CameraConfig;
+import org.wpilib.fields.Field;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 
 public final class VisionConstants {
   private VisionConstants() {}
 
+  public static final Field FIELD_LAYOUT = FieldConstants.SHOP_FIELD;
+  public static final double FIELD_X_M = FieldConstants.FIELD_LENGTH_METERS;
+  public static final double FIELD_Y_M = FieldConstants.FIELD_WIDTH_METERS;
+
+  public static final double ROBOT_RADIUS_M = 0.4191;
+  public static final double XY_TOLERANCE_M = 0.5;
+  public static final double Z_TOLERANCE_M = 0.25;
+
+  public static final double MIN_X_M = ROBOT_RADIUS_M - XY_TOLERANCE_M;
+  public static final double MAX_X_M = FIELD_X_M - (ROBOT_RADIUS_M - XY_TOLERANCE_M);
+  public static final double MIN_Y_M = ROBOT_RADIUS_M - XY_TOLERANCE_M;
+  public static final double MAX_Y_M = FIELD_Y_M - (ROBOT_RADIUS_M - XY_TOLERANCE_M);
+
+  public static final double STD_DIST_PWR = 1.2;
+  public static final double XY_COEFF_MULTI_TAG = 0.01;
+  public static final double XY_COEFF_SINGLE_TAG = 0.01;
+  public static final double THETA_COEFF = 0.03;
+
+  public static final double TARGET_LOG_TIME_SECS = 0.1;
+
   // CAMERAS:
   //names must match the PhotonVision web page
-  public static final String FRONT_LEFT_CAMERA_NAME = "front_left";
-  public static final String FRONT_RIGHT_CAMERA_NAME = "front_right";
-  public static final String BACK_CAMERA_NAME = "back";
-
-  // CAMERA MOUNTS:
-  //from robot center on the floor (meters): x = forward, y = left, z = up
+  //mounts are from robot center on the floor (meters): x = forward, y = left, z = up
   //Rotation3d(roll, pitch, yaw) in radians: negative pitch = tilted up, yaw = way it faces
-  public static final Transform3d ROBOT_TO_FRONT_LEFT_CAMERA =
-      new Transform3d(0.25, 0.20, 0.20, new Rotation3d(0.0, Math.toRadians(-20), 0.0));
-  public static final Transform3d ROBOT_TO_FRONT_RIGHT_CAMERA =
-      new Transform3d(0.25, -0.20, 0.20, new Rotation3d(0.0, Math.toRadians(-20), 0.0));
-  public static final Transform3d ROBOT_TO_BACK_CAMERA =
-      new Transform3d(-0.25, 0.0, 0.20, new Rotation3d(0.0, Math.toRadians(-20), Math.PI));
-
-  // FILTERING:
-  //ignores 1-tag readings that are too unsure (0 = sure, 1 = unsure)
-  public static final double MAX_AMBIGUITY = 0.3;
-  //ignores readings that say the robot is floating or underground (meters)
-  public static final double MAX_Z_ERROR = 0.75;
-
-  //how much to trust vision for 1 tag at 1 meter (smaller = trust more)
-  public static final double LINEAR_STD_DEV_BASELINE = 0.02; //meters
-  public static final double ANGULAR_STD_DEV_BASELINE = 0.06; //radians
-
-  //trust for each camera (raise one if its less accurate)
-  public static final double[] CAMERA_STD_DEV_FACTORS = {1.0, 1.0, 1.0};
-
-  // FOR SIMULATION ONLY:
-  //OV9281 resolution
-  public static final int SIM_RES_WIDTH = 1280;
-  public static final int SIM_RES_HEIGHT = 800;
-  //lens diagonal field of view (degrees)
-  public static final double SIM_DIAGONAL_FOV_DEG = 90.0;
-  public static final double SIM_FPS = 30.0;
-  public static final double SIM_AVG_LATENCY_MS = 30.0;
+  public static final CameraConfig FRONT_LEFT_CAMERA =
+      new CameraConfig(
+          "front_left",
+          new Transform3d(0.25, 0.20, 0.20, new Rotation3d(0.0, Math.toRadians(-20), 0.0)),
+          1.0);
+  public static final CameraConfig FRONT_RIGHT_CAMERA =
+      new CameraConfig(
+          "front_right",
+          new Transform3d(0.25, -0.20, 0.20, new Rotation3d(0.0, Math.toRadians(-20), 0.0)),
+          1.0);
+  public static final CameraConfig BACK_CAMERA =
+      new CameraConfig(
+          "back",
+          new Transform3d(-0.25, 0.0, 0.20, new Rotation3d(0.0, Math.toRadians(-20), Math.PI)),
+          1.0);
 }

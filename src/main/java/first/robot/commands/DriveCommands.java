@@ -1,7 +1,6 @@
 package first.robot.commands;
 
 import static first.robot.constants.AutoConstants.*;
-import static first.robot.constants.SwerveConstants.*;
 
 import com.pathplanner.lib.config.ModuleConfig;
 import com.pathplanner.lib.config.PIDConstants;
@@ -14,7 +13,8 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.path.Waypoint;
 import com.pathplanner.lib.trajectory.PathPlannerTrajectory;
 import com.pathplanner.lib.trajectory.PathPlannerTrajectoryState;
-import first.robot.mechanisms.drive.SwerveSubsystem;
+import first.robot.constants.DriveConstants;
+import first.robot.mechanisms.drive.Drive;
 import java.util.List;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
@@ -37,17 +37,14 @@ public final class DriveCommands {
           ROBOT_MASS_KG,
           ROBOT_MOI,
           new ModuleConfig(
-              WHEEL_RADIUS_METERS,
-              MAX_SPEED_METERS_PER_SEC,
+              DriveConstants.WHEEL_RADIUS_METERS,
+              DriveConstants.MAX_LINEAR_SPEED_MPS,
               WHEEL_COF,
               DCMotor.getKrakenX60(1),
-              DRIVE_GEAR_RATIO,
-              DRIVE_CURRENT_LIMIT_AMPS,
+              DriveConstants.Drive.GEAR_REDUCTION,
+              DriveConstants.Drive.STATOR_CURRENT_LIMIT_AMPS,
               1),
-          FL_POSITION,
-          FR_POSITION,
-          BL_POSITION,
-          BR_POSITION);
+          DriveConstants.MODULE_TRANSLATIONS);
 
   //speed limits for on-the-fly paths
   private static final PathConstraints CONSTRAINTS =
@@ -66,7 +63,7 @@ public final class DriveCommands {
   // FOLLOW A PATH:
   //follows a path, the supplier makes/loads the path when the command starts
   public static Command followPath(
-      SwerveSubsystem swerve, Supplier<PathPlannerPath> pathSupplier, String name) {
+      Drive swerve, Supplier<PathPlannerPath> pathSupplier, String name) {
     return swerve
         .run(coroutine -> {
           PathPlannerPath path = pathSupplier.get();
@@ -99,7 +96,7 @@ public final class DriveCommands {
 
   // DRIVE TO A SPOT:
   //makes a straight path from where the robot is to the target, then follows it
-  public static Command driveToPose(SwerveSubsystem swerve, Supplier<Pose2d> target, String name) {
+  public static Command driveToPose(Drive swerve, Supplier<Pose2d> target, String name) {
     return followPath(
         swerve,
         () -> {

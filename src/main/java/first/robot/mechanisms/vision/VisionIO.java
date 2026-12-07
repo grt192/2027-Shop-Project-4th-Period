@@ -2,23 +2,38 @@ package first.robot.mechanisms.vision;
 
 import org.littletonrobotics.junction.AutoLog;
 import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform3d;
 
 public interface VisionIO {
 
-  @AutoLog
-  public static class VisionIOInputs {
-    public boolean connected = false;
-    public PoseObservation[] poseObservations = new PoseObservation[0]; //robot poses seen this loop
-    public int[] tagIds = new int[0]; //tags seen this loop
-  }
+    @AutoLog
+    public static class VisionIOInputs {
+        public boolean connected = false;
+        public PoseObservation[] poseObservations = new PoseObservation[0];
+        public TagObservation[] tagObservations = new TagObservation[0];
+    }
 
-  //one robot position reading from a camera
-  public static record PoseObservation(
-      double timestamp, //when the picture was taken
-      Pose3d pose, //where the camera thinks the robot is
-      double ambiguity, //0 = sure, 1 = unsure (only for 1 tag)
-      int tagCount, //how many tags it used
-      double averageTagDistance) {} //how far away the tags were (meters)
+    public static record PoseObservation(
+        double timestamp,
+        Pose3d pose,
+        boolean isMultiTag,
+        int tagCount,
+        double avgTagDist) {}
 
-  public default void updateInputs(VisionIOInputs inputs) {}
+    public static record TagObservation(
+        double timestamp,
+        int tagId,
+        Transform3d cameraToTag,
+        Transform3d altCameraToTag,
+        double ambiguity) {}
+
+    default void updateInputs(VisionIOInputs inputs) {
+    }
+
+    default void updateHeading(double timestamp, Rotation2d heading) {
+    }
+
+    default void resetHeading(double timestamp, Rotation2d heading) {
+    }
 }
