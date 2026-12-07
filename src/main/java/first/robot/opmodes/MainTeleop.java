@@ -3,7 +3,6 @@ package first.robot.opmodes;
 import static first.robot.constants.ElevatorConstants.*;
 
 import first.robot.Robot;
-import first.robot.commands.ScoringCommands;
 import org.wpilib.command3.Command;
 import org.wpilib.opmode.OpMode;
 import org.wpilib.opmode.Teleop;
@@ -18,8 +17,7 @@ public class MainTeleop implements OpMode {
   public MainTeleop(Robot robot) {
     var controller = robot.controller;
     var swerve = robot.swerve;
-    var elevator = robot.elevator;
-    var roller = robot.roller;
+    var superstructure = robot.superstructure; //elevator + rollers
 
     //sticks: left = drive, right = turn (flipped bc up/left is negative)
     swerve.setDefaultCommand(
@@ -32,25 +30,24 @@ public class MainTeleop implements OpMode {
     controller.options().onTrue(swerve.resetHeading());
 
     //d-pad: elevator heights on press
-    controller.dpadDown().onTrue(elevator.goHome());
-    controller.dpadLeft().onTrue(elevator.goToHumanIntake());
-    controller.dpadRight().onTrue(elevator.goToLowShelf());
-    controller.dpadUp().onTrue(elevator.goToHighShelf());
+    controller.dpadDown().onTrue(superstructure.goHome());
+    controller.dpadLeft().onTrue(superstructure.goToHumanIntake());
+    controller.dpadRight().onTrue(superstructure.goToLowShelf());
+    controller.dpadUp().onTrue(superstructure.goToHighShelf());
 
     //d-pad right/upremembers which shelf it scored on
     controller.dpadRight().onTrue(selectShelf(LOW_SHELF_HEIGHT, "SelectLowShelf"));
     controller.dpadUp().onTrue(selectShelf(HIGH_SHELF_HEIGHT, "SelectHighShelf"));
 
     //-triggers hold fo rint ake/outtake
-    controller.R2().whileTrue(roller.intake());
-    controller.L2().whileTrue(roller.outtake());
+    controller.R2().whileTrue(superstructure.intake());
+    controller.L2().whileTrue(superstructure.outtake());
 
     // bumpers: goes to theight then rolls (stops when button no longer held)
     //L1: elevator to human intake height, then intake
-    controller.L1().whileTrue(ScoringCommands.fullIntake(elevator, roller));
+    controller.L1().whileTrue(superstructure.fullIntake());
     //R1: elevator to the selected shelf, then spit the game piece out
-    controller.R1().whileTrue(
-        ScoringCommands.fullScore(elevator, roller, () -> selectedShelfHeight));
+    controller.R1().whileTrue(superstructure.fullScore(() -> selectedShelfHeight));
   }
 
   // saves which shelf was picked

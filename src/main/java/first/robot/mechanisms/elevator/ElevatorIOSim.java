@@ -8,6 +8,7 @@ import org.wpilib.simulation.ElevatorSim;
 
 //simulated elevator: wpilib physics sim instead of real motors
 //lets us test the code on a laptop without the robot
+//the physics sim works in meters inside, but this file gives/takes motor rotations like the real one
 public class ElevatorIOSim implements ElevatorIO {
   private static final double LOOP_PERIOD_SECS = 0.02;
 
@@ -24,7 +25,7 @@ public class ElevatorIOSim implements ElevatorIO {
           true,
           HOME_HEIGHT);
 
-  //the sim does the PID on the laptop (the real robot does it inside the talonfx)
+  //the sim does the PID on the laptop (the real robot does it inside the talonfx), in motor rotations
   private final PIDController pid = new PIDController(SIM_KP, 0.0, SIM_KD);
 
   //volts needed to hold the sim elevator up against gravity (calculated from physics)
@@ -32,15 +33,20 @@ public class ElevatorIOSim implements ElevatorIO {
       gearbox.getVoltage(SIM_CARRIAGE_MASS_KG * 9.81 * DRUM_RADIUS_METERS / GEAR_RATIO, 0.0);
 
   private boolean closedLoop = false;
-  private double targetHeight = HOME_HEIGHT;
+  private double targetRotations = 0.0;
   private double appliedVolts = 0.0;
-  private double encoderOffset = 0.0; //lets resetHeight() work like the real encoder
+  private double encoderOffsetRotations = 0.0; //lets resetRotations() work like the real encoder
+
+  //true motor rotations from the sim's height
+  private double simMotorRotations() {
+    return sim.getPosition() * MOTOR_ROTATIONS_PER_METER;
+  }
 
   @Override
   public void updateInputs(ElevatorIOInputs inputs) {
     //work out the voltage, then step the physics forward one loop
     if (closedLoop) {
-      appliedVolts = pid.calculate(sim.getPosition(), targetHeight) + simKG;
+      appliedVolts = pid.calculate(simMotorRotations(), targetRotations) + simKG;
     } else {
       appliedVolts = 0.0;
     }
@@ -53,22 +59,22 @@ public class ElevatorIOSim implements ElevatorIO {
     inputs.followerConnected = true;
     inputs.canrangeConnected = true;
 
-    inputs.heightMeters = sim.getPosition() + encoderOffset;
-    inputs.velocityMetersPerSec = sim.getVelocity();
+    inputs.positionRotations = simMotorRotations() + encoderOffsetRotations;
+    inputs.velocityRotationsPerSec = sim.getVelocity() * MOTOR_ROTATIONS_PER_METER;
     inputs.appliedVolts = appliedVolts;
     inputs.leaderCurrentAmps = sim.getCurrentDraw() / 2.0;
     inputs.followerCurrentAmps = sim.getCurrentDraw() / 2.0;
 
-    //fake CANrange: always reads the true height
-    inputs.canrangeHeightMeters = sim.getPosition();
+    //fake CANrange: always reads the true distance (home distance + true height)
+    inputs.canrangeDistanceMeters = CANRANGE_HOME_DISTANCE + sim.getPosition();
     inputs.canrangeValid = true;
   }
 
   @Override
-  public void setTargetHeight(double heightMeters) {
+  public void setTargetRotations(double rotations) {
     closedLoop = true;
-    //convert from "encoder height" back to true sim height
-    targetHeight = heightMeters - encoderOffset;
+    //convert from "encoder rotations" back to true sim rotations
+    targetRotations = rotations - encoderOffsetRotations;
   }
 
   @Override
@@ -77,7 +83,7 @@ public class ElevatorIOSim implements ElevatorIO {
   }
 
   @Override
-  public void resetHeight(double heightMeters) {
-    encoderOffset = heightMeters - sim.getPosition();
+  public void resetRotations(double rotations) {
+    encoderOffsetRotations = rotations - simMotorRotations();
   }
 }

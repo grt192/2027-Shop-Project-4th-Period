@@ -1,17 +1,13 @@
 package first.robot.constants;
 
 import com.ctre.phoenix6.signals.InvertedValue;
-import org.wpilib.hardware.bus.CANPort;
 
 
 public final class RollerConstants {
   private RollerConstants() {}
 
   // CAN:
-  //systemcore CAN port the roller motors are plugged into 
-  public static final CANPort CAN_PORT = CANPort.CAN_S0;
-
-  //CAN IDs
+  //CAN IDs (the CAN bus itself is made in Robot.java)
   public static final int TOP_ROLLER_ID = 3;
   public static final int BOTTOM_ROLLER_ID = 4;
 

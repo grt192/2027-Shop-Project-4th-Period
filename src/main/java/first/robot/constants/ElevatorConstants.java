@@ -2,17 +2,13 @@ package first.robot.constants;
 
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
-import org.wpilib.hardware.bus.CANPort;
 
 public final class ElevatorConstants {
   private ElevatorConstants() {}
 
 //CAN:
 
-  //systemcore CAN port for the elevator motors
-  public static final CANPort CAN_PORT = CANPort.CAN_S0;
-
-  //CAN IDs 
+  //CAN IDs (the CAN bus itself is made in Robot.java)
   public static final int LEADER_ID = 1;
   public static final int FOLLOWER_ID = 2;
   public static final int CANRANGE_ID = 5;
@@ -36,6 +32,7 @@ public final class ElevatorConstants {
   public static final double DRUM_RADIUS_METERS = 0.0254;
 
   //motor rotations needed to move the elevator 1 meter (calculated, dont edit)
+  //only the ElevatorSubsystem uses this to turn meters <-> rotations
   public static final double MOTOR_ROTATIONS_PER_METER =
       GEAR_RATIO / (2.0 * Math.PI * DRUM_RADIUS_METERS);
 
@@ -49,15 +46,15 @@ public final class ElevatorConstants {
   //highest the elevator can physically go (meters)
   public static final double MAX_HEIGHT = 1.0;
 
-  //height tolerance
+  //height tolerance (meters)
   public static final double HEIGHT_TOLERANCE = 0.02;
 
   // PID  and gravity for tuning:
-  // volts per meter of error
-  public static final double KP = 20.0;
+  // volts per motor rotation of error (the motors work in rotations now, not meters)
+  public static final double KP = 0.64;
   public static final double KI = 0.0;
   public static final double KD = 0.0;
-  //gravity
+  //gravity (volts)
   public static final double KG = 0.3;
 
   // SAFETY LIMITS:
@@ -76,7 +73,7 @@ public final class ElevatorConstants {
   // FOR SIMULATION ONLY:
   //rough weight of everything the elevator lifts (kg)
   public static final double SIM_CARRIAGE_MASS_KG = 4.0;
-  //sim PID (the sim doesnt use the talonfx PID, so it has its own)
-  public static final double SIM_KP = 40.0;
+  //sim PID (the sim doesnt use the talonfx PID, so it has its own), volts per motor rotation
+  public static final double SIM_KP = 1.28;
   public static final double SIM_KD = 0.0;
 }

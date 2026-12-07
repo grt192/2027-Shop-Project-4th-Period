@@ -35,8 +35,9 @@ public class ModuleIOTalonFX implements ModuleIO {
   private final BaseStatusSignal steerCurrent;
   private final BaseStatusSignal encoderPosition;
 
-  public ModuleIOTalonFX(int driveId, int steerId, int encoderId, double encoderOffset) {
-    CANBus canBus = new CANBus(CAN_PORT);
+  //canBus comes from Robot.java (one CAN bus for the whole robot)
+  public ModuleIOTalonFX(
+      CANBus canBus, int driveId, int steerId, int encoderId, double encoderOffset) {
     driveMotor = new TalonFX(driveId, canBus);
     steerMotor = new TalonFX(steerId, canBus);
     encoder = new CANcoder(encoderId, canBus);

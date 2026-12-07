@@ -1,15 +1,13 @@
 package first.robot.constants;
 
 import com.ctre.phoenix6.signals.InvertedValue;
-import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.geometry.Translation2d;
 
 public final class SwerveConstants {
   private SwerveConstants() {}
 
   // CAN:
-  //systemcore CAN port for swerve motors, encoders and pigeon
-  public static final CANPort CAN_PORT = CANPort.CAN_S1;
+  //(the CAN bus itself is made in Robot.java)
 
   //pigeon 2 gyro ID
   public static final int PIGEON_ID = 22;

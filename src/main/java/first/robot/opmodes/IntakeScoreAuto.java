@@ -24,8 +24,7 @@ public class IntakeScoreAuto implements OpMode {
   //start -> human station -> intake -> high shelf -> score -> elevator home
   private Command intakeAndScore(Robot robot) {
     var swerve = robot.swerve;
-    var elevator = robot.elevator;
-    var roller = robot.roller;
+    var superstructure = robot.superstructure; //elevator + rollers
 
     return Command.noRequirements(coroutine -> {
           //tell odometry where the robot starts
@@ -34,21 +33,21 @@ public class IntakeScoreAuto implements OpMode {
           //drive to human station while raising the elevator
           coroutine.awaitAll(
               DriveCommands.driveToPose(swerve, () -> HUMAN_STATION_POSE, "Auto.ToHumanStation"),
-              elevator.goToHumanIntake());
+              superstructure.goToHumanIntake());
 
           //intake for a set time
-          coroutine.await(roller.intake().withTimeout(Seconds.of(AUTO_INTAKE_SECONDS)));
+          coroutine.await(superstructure.intake().withTimeout(Seconds.of(AUTO_INTAKE_SECONDS)));
 
           //drive to high shelf while raising the elevator
           coroutine.awaitAll(
               DriveCommands.driveToPose(swerve, () -> HIGH_SHELF_POSE, "Auto.ToHighShelf"),
-              elevator.goToHighShelf());
+              superstructure.goToHighShelf());
 
           //outtake for a set time
-          coroutine.await(roller.outtake().withTimeout(Seconds.of(AUTO_OUTTAKE_SECONDS)));
+          coroutine.await(superstructure.outtake().withTimeout(Seconds.of(AUTO_OUTTAKE_SECONDS)));
 
           //elevator back down
-          coroutine.await(elevator.goHome());
+          coroutine.await(superstructure.goHome());
         })
         .named("Auto.IntakeScore");
   }

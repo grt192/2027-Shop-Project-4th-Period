@@ -17,36 +17,41 @@ import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 
 //real elevator hardware: two talonfx motors (leader + follower) and a CANrange
+//everything here is in motor rotations (no meters)
 public class ElevatorIOTalonFX implements ElevatorIO {
-  private final CANBus canBus = new CANBus(CAN_PORT);
-  private final TalonFX leader = new TalonFX(LEADER_ID, canBus);
-  private final TalonFX follower = new TalonFX(FOLLOWER_ID, canBus);
-  private final CANrange canrange = new CANrange(CANRANGE_ID, canBus);
+  private final TalonFX leader;
+  private final TalonFX follower;
+  private final CANrange canrange;
 
   //control requests are reused every loop
   private final PositionVoltage positionRequest = new PositionVoltage(0).withSlot(0);
   private final NeutralOut stopRequest = new NeutralOut();
 
   //status signals = values the devices send back to us
-  private final BaseStatusSignal height = leader.getPosition();
-  private final BaseStatusSignal velocity = leader.getVelocity();
-  private final BaseStatusSignal appliedVolts = leader.getMotorVoltage();
-  private final BaseStatusSignal leaderCurrent = leader.getStatorCurrent();
-  private final BaseStatusSignal followerCurrent = follower.getStatorCurrent();
-  private final BaseStatusSignal canrangeDistance = canrange.getDistance();
-  private final BaseStatusSignal canrangeSignalStrength = canrange.getSignalStrength();
+  private final BaseStatusSignal position;
+  private final BaseStatusSignal velocity;
+  private final BaseStatusSignal appliedVolts;
+  private final BaseStatusSignal leaderCurrent;
+  private final BaseStatusSignal followerCurrent;
+  private final BaseStatusSignal canrangeDistance;
+  private final BaseStatusSignal canrangeSignalStrength;
 
-  public ElevatorIOTalonFX() {
+  //canBus comes from Robot.java (one CAN bus for the whole robot)
+  public ElevatorIOTalonFX(CANBus canBus) {
+    leader = new TalonFX(LEADER_ID, canBus);
+    follower = new TalonFX(FOLLOWER_ID, canBus);
+    canrange = new CANrange(CANRANGE_ID, canBus);
+
     TalonFXConfiguration config = new TalonFXConfiguration();
 
     //brake mode so the elevator doesnt free-fall when stopped
     config.MotorOutput.NeutralMode = NeutralModeValue.Brake;
     config.MotorOutput.Inverted = LEADER_INVERTED;
 
-    //makes the encoder read in METERS of elevator height instead of motor rotations
-    config.Feedback.SensorToMechanismRatio = MOTOR_ROTATIONS_PER_METER;
+    //no SensorToMechanismRatio, so the encoder reads plain motor rotations
 
-    //PID gains (slot 0), kG + Elevator_Static adds constant voltage to fight gravity
+    //PID gains (slot 0) in volts per motor rotation
+    //kG + Elevator_Static adds constant voltage to fight gravity
     config.Slot0.kP = KP;
     config.Slot0.kI = KI;
     config.Slot0.kD = KD;
@@ -73,35 +78,43 @@ public class ElevatorIOTalonFX implements ElevatorIO {
         CANRANGE_MIN_SIGNAL_STRENGTH;
     canrange.getConfigurator().apply(canrangeConfig);
 
-    //start at home until the CANrange gives us a real reading
-    leader.setPosition(HOME_HEIGHT);
+    //start at 0 rotations (home) until the CANrange gives us a real reading
+    leader.setPosition(0.0);
+
+    position = leader.getPosition();
+    velocity = leader.getVelocity();
+    appliedVolts = leader.getMotorVoltage();
+    leaderCurrent = leader.getStatorCurrent();
+    followerCurrent = follower.getStatorCurrent();
+    canrangeDistance = canrange.getDistance();
+    canrangeSignalStrength = canrange.getSignalStrength();
   }
 
   @Override
   public void updateInputs(ElevatorIOInputs inputs) {
     //refresh all signals at once, isOK() tells us if the device answered
     inputs.leaderConnected =
-        BaseStatusSignal.refreshAll(height, velocity, appliedVolts, leaderCurrent).isOK();
+        BaseStatusSignal.refreshAll(position, velocity, appliedVolts, leaderCurrent).isOK();
     inputs.followerConnected = BaseStatusSignal.refreshAll(followerCurrent).isOK();
     inputs.canrangeConnected =
         BaseStatusSignal.refreshAll(canrangeDistance, canrangeSignalStrength).isOK();
 
-    inputs.heightMeters = height.getValueAsDouble();
-    inputs.velocityMetersPerSec = velocity.getValueAsDouble();
+    inputs.positionRotations = position.getValueAsDouble();
+    inputs.velocityRotationsPerSec = velocity.getValueAsDouble();
     inputs.appliedVolts = appliedVolts.getValueAsDouble();
     inputs.leaderCurrentAmps = leaderCurrent.getValueAsDouble();
     inputs.followerCurrentAmps = followerCurrent.getValueAsDouble();
 
-    //CANrange measures distance to the elevator, subtract the home distance to get height
-    inputs.canrangeHeightMeters = canrangeDistance.getValueAsDouble() - CANRANGE_HOME_DISTANCE;
+    //raw CANrange distance, the subsystem turns it into a height
+    inputs.canrangeDistanceMeters = canrangeDistance.getValueAsDouble();
     inputs.canrangeValid =
         inputs.canrangeConnected
             && canrangeSignalStrength.getValueAsDouble() >= CANRANGE_MIN_SIGNAL_STRENGTH;
   }
 
   @Override
-  public void setTargetHeight(double heightMeters) {
-    leader.setControl(positionRequest.withPosition(heightMeters));
+  public void setTargetRotations(double rotations) {
+    leader.setControl(positionRequest.withPosition(rotations));
   }
 
   @Override
@@ -110,7 +123,7 @@ public class ElevatorIOTalonFX implements ElevatorIO {
   }
 
   @Override
-  public void resetHeight(double heightMeters) {
-    leader.setPosition(heightMeters);
+  public void resetRotations(double rotations) {
+    leader.setPosition(rotations);
   }
 }

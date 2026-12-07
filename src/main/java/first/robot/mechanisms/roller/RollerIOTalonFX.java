@@ -14,9 +14,8 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 
 //real roller hardware: two talonfx motors, each with its own motor, spinning the same way
 public class RollerIOTalonFX implements RollerIO {
-  private final CANBus canBus = new CANBus(CAN_PORT);
-  private final TalonFX topRoller = new TalonFX(TOP_ROLLER_ID, canBus);
-  private final TalonFX bottomRoller = new TalonFX(BOTTOM_ROLLER_ID, canBus);
+  private final TalonFX topRoller;
+  private final TalonFX bottomRoller;
 
   //control requests are reused every loop (one per motor)
   private final VoltageOut topRequest = new VoltageOut(0);
@@ -24,16 +23,27 @@ public class RollerIOTalonFX implements RollerIO {
   private final NeutralOut stopRequest = new NeutralOut();
 
   //status signals = values the motors send back to us
-  private final BaseStatusSignal topVelocity = topRoller.getVelocity();
-  private final BaseStatusSignal topVolts = topRoller.getMotorVoltage();
-  private final BaseStatusSignal topCurrent = topRoller.getStatorCurrent();
-  private final BaseStatusSignal bottomVelocity = bottomRoller.getVelocity();
-  private final BaseStatusSignal bottomVolts = bottomRoller.getMotorVoltage();
-  private final BaseStatusSignal bottomCurrent = bottomRoller.getStatorCurrent();
+  private final BaseStatusSignal topVelocity;
+  private final BaseStatusSignal topVolts;
+  private final BaseStatusSignal topCurrent;
+  private final BaseStatusSignal bottomVelocity;
+  private final BaseStatusSignal bottomVolts;
+  private final BaseStatusSignal bottomCurrent;
 
-  public RollerIOTalonFX() {
+  //canBus comes from Robot.java (one CAN bus for the whole robot)
+  public RollerIOTalonFX(CANBus canBus) {
+    topRoller = new TalonFX(TOP_ROLLER_ID, canBus);
+    bottomRoller = new TalonFX(BOTTOM_ROLLER_ID, canBus);
+
     topRoller.getConfigurator().apply(makeConfig(TOP_ROLLER_INVERTED));
     bottomRoller.getConfigurator().apply(makeConfig(BOTTOM_ROLLER_INVERTED));
+
+    topVelocity = topRoller.getVelocity();
+    topVolts = topRoller.getMotorVoltage();
+    topCurrent = topRoller.getStatorCurrent();
+    bottomVelocity = bottomRoller.getVelocity();
+    bottomVolts = bottomRoller.getMotorVoltage();
+    bottomCurrent = bottomRoller.getStatorCurrent();
   }
 
   //same settings for both motors except direction

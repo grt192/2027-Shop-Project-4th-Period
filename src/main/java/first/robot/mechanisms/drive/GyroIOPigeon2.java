@@ -10,13 +10,18 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.util.Units;
 
 public class GyroIOPigeon2 implements GyroIO {
-  private final Pigeon2 pigeon = new Pigeon2(PIGEON_ID, new CANBus(CAN_PORT));
-  private final BaseStatusSignal yaw = pigeon.getYaw(); //degrees
-  private final BaseStatusSignal yawVelocity = pigeon.getAngularVelocityZWorld(); //degrees/sec
+  private final Pigeon2 pigeon;
+  private final BaseStatusSignal yaw; //degrees
+  private final BaseStatusSignal yawVelocity; //degrees/sec
 
-  public GyroIOPigeon2() {
+  //canBus comes from Robot.java (one CAN bus for the whole robot)
+  public GyroIOPigeon2(CANBus canBus) {
+    pigeon = new Pigeon2(PIGEON_ID, canBus);
     pigeon.getConfigurator().apply(new Pigeon2Configuration());
     pigeon.getConfigurator().setYaw(0.0);
+
+    yaw = pigeon.getYaw();
+    yawVelocity = pigeon.getAngularVelocityZWorld();
   }
 
   @Override
