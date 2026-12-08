@@ -1,38 +1,142 @@
 package first.robot;
 
+import static first.robot.constants.VisionConstants.*;
+
+import com.ctre.phoenix6.CANBus;
+import first.robot.constants.AkitConstants;
 import first.robot.constants.ControllerConstants;
-import first.robot.mechanisms.Elevator;
-import first.robot.mechanisms.EndEffector;
+import first.robot.constants.DriveConstants;
+import first.robot.mechanisms.Superstructure;
+import first.robot.mechanisms.drive.Drive;
+import first.robot.mechanisms.drive.GyroIO;
+import first.robot.mechanisms.drive.GyroIOPigeon2;
+import first.robot.mechanisms.drive.ModuleIO;
+import first.robot.mechanisms.drive.ModuleIOTalonFX;
+import first.robot.mechanisms.elevator.ElevatorIO;
+import first.robot.mechanisms.elevator.ElevatorIOSim;
+import first.robot.mechanisms.elevator.ElevatorIOTalonFX;
+import first.robot.mechanisms.roller.RollerIO;
+import first.robot.mechanisms.roller.RollerIOSim;
+import first.robot.mechanisms.roller.RollerIOTalonFX;
+import first.robot.mechanisms.vision.Vision;
+import first.robot.mechanisms.vision.VisionCamera;
+import first.robot.mechanisms.vision.VisionIO;
+import first.robot.mechanisms.vision.VisionIOPhoton;
+import first.utils.PhoenixUtil;
+import org.littletonrobotics.junction.LogFileUtil;
+import org.littletonrobotics.junction.LoggedOpModeRobot;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.networktables.NT4Publisher;
+import org.littletonrobotics.junction.wpilog.WPILOGReader;
+import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.button.CommandDualSenseController;
-import org.wpilib.framework.OpModeRobot;
+import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.system.Timer;
 
-
-public class Robot extends OpModeRobot {
-
-  //public so that OpModes can use them bc this robot object is passed in
-  public final Elevator elevator = new Elevator();
-  public final EndEffector endEffector = new EndEffector();
-
-  // CommandDualSenseController = the PS5 controller in Commands v3
+public class Robot extends LoggedOpModeRobot {
+  //public so opmodes can use them
+  public final Drive drive;
+  public final Superstructure superstructure; //elevator + rollers
+  public final Vision vision;
   public final CommandDualSenseController controller =
-      new CommandDualSenseController(ControllerConstants.MECH_CONTROLLER_PORT);
+      new CommandDualSenseController(ControllerConstants.CONTROLLER_PORT);
 
-
-  //replaces robotInit(), runs once when the robot code starts
   public Robot() {
-   
-    //default commands run whenever no other commands is using that mech
-    elevator.setDefaultCommand(elevator.stop());
-    endEffector.setDefaultCommand(endEffector.stop());
+    // ADVANTAGEKIT LOGGING:
+    Logger.recordMetadata("ProjectName", "2027-Shop-Project-4th-Period");
+
+    switch (AkitConstants.CURRENT_MODE) {
+      case REAL:
+        //real robot: save logs + live data to advantagescope
+        Logger.addDataReceiver(new WPILOGWriter());
+        Logger.addDataReceiver(new NT4Publisher());
+        break;
+      case SIM:
+        //sim: live data to advantagescope
+        Logger.addDataReceiver(new NT4Publisher());
+        break;
+      case REPLAY:
+        //replay: reads old log, writes new one ending in _sim
+        setUseTiming(false);
+        String logPath = LogFileUtil.findReplayLog();
+        Logger.setReplaySource(new WPILOGReader(logPath));
+        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+        break;
+    }
+    Logger.start();
+
+    // REAL, SIM, OR REPLAY FOR EACH MECHANISM:
+    switch (AkitConstants.CURRENT_MODE) {
+      case REAL:
+        //systemcore CAN port the elevator + rollers are plugged into (placeholder)
+        //drive + gyro pick their own ports in DriveConstants
+        CANBus canBus = new CANBus(CANPort.CAN_S0);
+
+        drive =
+            new Drive(
+                new GyroIOPigeon2(),
+                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[0]),
+                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[1]),
+                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[2]),
+                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[3]));
+        superstructure =
+            new Superstructure(new ElevatorIOTalonFX(canBus), new RollerIOTalonFX(canBus));
+        vision =
+            createVision(
+                new VisionIOPhoton(FRONT_LEFT_CAMERA),
+                new VisionIOPhoton(FRONT_RIGHT_CAMERA),
+                new VisionIOPhoton(BACK_CAMERA));
+        break;
+
+      case SIM:
+        drive =
+            new Drive(
+                new GyroIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {});
+        superstructure = new Superstructure(new ElevatorIOSim(), new RollerIOSim());
+        vision = createVision(new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
+        break;
+
+      default:
+        //replay: empty IO, data comes from the log
+        drive =
+            new Drive(
+                new GyroIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {});
+        superstructure = new Superstructure(new ElevatorIO() {}, new RollerIO() {});
+        vision = createVision(new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
+        break;
+    }
+
+    //when odometry gets reset, vision forgets its old heading history
+    drive.setPoseResetListener(
+        pose -> vision.resetHeading(Timer.getTimestamp(), pose.getRotation()));
+    //stands still when nothing else is driving
+    drive.setDefaultCommand(drive.stopCommand());
   }
 
+  private Vision createVision(VisionIO frontLeft, VisionIO frontRight, VisionIO back) {
+    return new Vision(
+        drive::addVisionMeasurement,
+        drive::getRotation,
+        new VisionCamera(frontLeft, FRONT_LEFT_CAMERA),
+        new VisionCamera(frontRight, FRONT_RIGHT_CAMERA),
+        new VisionCamera(back, BACK_CAMERA));
+  }
 
-  //runs every 20 ms in any mode
+  //runs every 20ms
   @Override
   public void robotPeriodic() {
-  
-    //runs commands and checks buttons
+    //reads all CAN sensor values for this loop
+    PhoenixUtil.refreshAllStatusSignals();
+    //runs commands v3 (buttons, commands, mechanism periodics)
     Scheduler.getDefault().run();
   }
 }

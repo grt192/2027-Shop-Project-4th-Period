@@ -2,48 +2,78 @@ package first.robot.constants;
 
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
-import org.wpilib.hardware.bus.CANPort;
 
 public final class ElevatorConstants {
   private ElevatorConstants() {}
 
-  //CAN
-  //which systemcore CAN port the roller motors are plugged into (CAN_S0 ... CAN_S4).
- 
-  public static final CANPort CAN_PORT = CANPort.CAN_S0;
+//CAN:
 
-  //can ids
+  //CAN IDs (the CAN bus itself is made in Robot.java)
   public static final int LEADER_ID = 1;
   public static final int FOLLOWER_ID = 2;
+  public static final int CANRANGE_ID = 5;
 
-  // -direction of motor
-  //direction of motor (flip to Clockwise position if "up makes elevator go down")
+
+
+//MOTOR DIRECTION
+  //flip to Clocjwise_Positivie if postitive volt makes the elevator go down
   public static final InvertedValue LEADER_INVERTED = InvertedValue.CounterClockwise_Positive;
 
-  // Aligned = follower spins the same way as the leader,  Opposed = the opposite way
-  // If the two motors face each other on the gearbox ==>  Opposed
+
+  //aligned = follower spins same way
+  //or opposed
   public static final MotorAlignmentValue FOLLOWER_ALIGNMENT = MotorAlignmentValue.Aligned;
 
-  // preset heights
-  // Heights = MOTOR ROTATIONS measured from the bottom 
-  // the robot must start with the elevator all the way down, because that is where the code says "0")
-  //HOW TO CALCULATE? is it js guess and check
-  public static final double LOW_HEIGHT_ROTATIONS = 0.0;
-  public static final double HIGH_HEIGHT_ROTATIONS = 10.0;
+  // gearing (from CAD?)
+  // motor rotations per drum/sprocket rotation (ex: 5.0 means a 5:1 gearbox)
+  public static final double GEAR_RATIO = 5.0;
+
+  // radius of the drum or sprocket that pulls the elevator up (in meters)
+  public static final double DRUM_RADIUS_METERS = 0.0254;
+
+  //motor rotations needed to move the elevator 1 meter (calculated, dont edit)
+  //only the ElevatorSubsystem uses this to turn meters <-> rotations
+  public static final double MOTOR_ROTATIONS_PER_METER =
+      GEAR_RATIO / (2.0 * Math.PI * DRUM_RADIUS_METERS);
 
 
-  //PID and gravity (kg)
+  // PRESET HEIGHTS (meters above home)
+  public static final double HOME_HEIGHT = 0.0; //all the way down
+  public static final double HUMAN_INTAKE_HEIGHT = 0.30;
+  public static final double LOW_SHELF_HEIGHT = 0.45;
+  public static final double HIGH_SHELF_HEIGHT = 0.90;
 
-  public static final double KP = 1.0; // volts per rotation of error
+  //highest the elevator can physically go (meters)
+  public static final double MAX_HEIGHT = 1.0;
+
+  //height tolerance (meters)
+  public static final double HEIGHT_TOLERANCE = 0.02;
+
+  // PID  and gravity for tuning:
+  // volts per motor rotation of error (the motors work in rotations now, not meters)
+  public static final double KP = 0.64;
   public static final double KI = 0.0;
   public static final double KD = 0.0;
-  public static final double KG = 0.0; // volts needed to hold the elevator up against gravity
+  //gravity (volts)
+  public static final double KG = 0.3;
 
-  //safety limits
-  //current limit
+  // SAFETY LIMITS:
   public static final double STATOR_CURRENT_LIMIT_AMPS = 40.0;
- 
-  //max voltage elevator can use
-  //lower = slower
+  // max voltage the elevator can use 
   public static final double MAX_VOLTAGE = 6.0;
+
+  //CANrange (for the time of flight sensor):
+
+  //the distance the CANrange reads (meters) when the elevator is at home
+  //elevator height = CANrange distance - this offset
+  public static final double CANRANGE_HOME_DISTANCE = 0.05;
+  //readings weaker than this are ignored (2000 is CTRE's example value)
+  public static final double CANRANGE_MIN_SIGNAL_STRENGTH = 2000.0;
+
+  // FOR SIMULATION ONLY:
+  //rough weight of everything the elevator lifts (kg)
+  public static final double SIM_CARRIAGE_MASS_KG = 4.0;
+  //sim PID (the sim doesnt use the talonfx PID, so it has its own), volts per motor rotation
+  public static final double SIM_KP = 1.28;
+  public static final double SIM_KD = 0.0;
 }

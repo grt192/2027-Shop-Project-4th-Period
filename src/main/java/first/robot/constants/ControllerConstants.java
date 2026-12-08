@@ -3,7 +3,8 @@ package first.robot.constants;
 
 public final class ControllerConstants {
   private ControllerConstants() {}
-    //USB port of PS5 controller
 
-  public static final int MECH_CONTROLLER_PORT = 0;
+
+  //ps5 contr usb port
+  public static final int CONTROLLER_PORT = 0;
 }
