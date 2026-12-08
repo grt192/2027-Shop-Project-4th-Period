@@ -28,7 +28,7 @@ public class IntakeScoreAuto implements OpMode {
 
     return Command.noRequirements(coroutine -> {
           //tell odometry where the robot starts
-          swerve.setPose(START_POSE);
+          swerve.setPose(DriveCommands.flipForAlliance(START_POSE)); //START_POSE is the blue side spot
 
           //drive to human station while raising the elevator
           coroutine.awaitAll(

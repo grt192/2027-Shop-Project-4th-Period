@@ -13,12 +13,17 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.path.Waypoint;
 import com.pathplanner.lib.trajectory.PathPlannerTrajectory;
 import com.pathplanner.lib.trajectory.PathPlannerTrajectoryState;
+import com.pathplanner.lib.util.FlippingUtil;
 import first.robot.constants.DriveConstants;
+import first.robot.constants.FieldConstants;
 import first.robot.mechanisms.drive.Drive;
 import java.util.List;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command3.Command;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
@@ -60,6 +65,25 @@ public final class DriveCommands {
       new PPHolonomicDriveController(
           new PIDConstants(TRANSLATION_KP, 0.0, 0.0), new PIDConstants(ROTATION_KP, 0.0, 0.0));
 
+  // RED / BLUE FLIPPING:
+  //paths and poses are all made for the BLUE side, on red they get flipped to the other side
+  //pathplanner assumes a full size field unless we tell it the shop field size
+  //(the shop field is rotated 180 degrees for red, which is pathplanner's default flip type)
+  static {
+    FlippingUtil.fieldSizeX = FieldConstants.FIELD_LENGTH_METERS;
+    FlippingUtil.fieldSizeY = FieldConstants.FIELD_WIDTH_METERS;
+  }
+
+  //true when the driver station says we're red (blue if it doesnt know yet)
+  public static boolean isRedAlliance() {
+    return MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED;
+  }
+
+  //takes a blue side pose and gives back the matching red side pose when we're red
+  public static Pose2d flipForAlliance(Pose2d bluePose) {
+    return isRedAlliance() ? FlippingUtil.flipFieldPose(bluePose) : bluePose;
+  }
+
   // FOLLOW A PATH:
   //follows a path, the supplier makes/loads the path when the command starts
   public static Command followPath(
@@ -69,6 +93,12 @@ public final class DriveCommands {
           PathPlannerPath path = pathSupplier.get();
           if (path == null) {
             return; //no path (already there, or file didnt load)
+          }
+
+          //on red, flip the path to the other side of the field
+          //(checked when the command starts, so the alliance is already known)
+          if (isRedAlliance() && !path.preventFlipping) {
+            path = path.flipPath();
           }
 
           //turns the path into a timed plan starting from how the robot is moving now
@@ -91,7 +121,40 @@ public final class DriveCommands {
           //done, stop
           swerve.runVelocity(new ChassisVelocities());
         })
+        //if something cancels the path early (button released, auto ends), stop too
+        .whenCanceled(swerve::stop)
         .named(name);
+  }
+
+  // FOLLOW A PATH FILE:
+  //follows a path drawn in the pathplanner app
+  //pathName = the file name without .path (src/main/deploy/pathplanner/paths/pathName.path)
+  public static Command followPath(Drive swerve, String pathName) {
+    //loads the file now (not when the command starts) so a bad file shows up early
+    PathPlannerPath path = loadPath(pathName);
+    return followPath(swerve, () -> path, "Path." + pathName);
+  }
+
+  //loads a path file, returns null (and reports an error) if it cant be loaded
+  //pathplanner remembers files it already loaded, so calling this again is fast
+  public static PathPlannerPath loadPath(String pathName) {
+    try {
+      return PathPlannerPath.fromPathFile(pathName);
+    } catch (Exception e) {
+      DriverStationErrors.reportError(
+          "Failed to load path " + pathName + ": " + e.getMessage(), false);
+      return null;
+    }
+  }
+
+  //tells odometry the robot is sitting at the start of this path
+  //(the robot has to actually be placed there, facing the path's starting angle)
+  public static void resetToPathStart(Drive swerve, String pathName) {
+    PathPlannerPath path = loadPath(pathName);
+    if (path == null) {
+      return;
+    }
+    path.getStartingHolonomicPose().ifPresent(pose -> swerve.setPose(flipForAlliance(pose)));
   }
 
   // DRIVE TO A SPOT:
@@ -101,7 +164,7 @@ public final class DriveCommands {
         swerve,
         () -> {
           Pose2d start = swerve.getPose();
-          Pose2d end = target.get();
+          Pose2d end = flipForAlliance(target.get()); //targets are blue side poses
 
           //already there, skip
           if (start.getTranslation().getDistance(end.getTranslation())
@@ -117,11 +180,15 @@ public final class DriveCommands {
                   new Pose2d(end.getTranslation(), travel));
 
           //start facing the way it faces now, end facing the target angle, stopped
-          return new PathPlannerPath(
-              waypoints,
-              CONSTRAINTS,
-              new IdealStartingState(0.0, start.getRotation()),
-              new GoalEndState(0.0, end.getRotation()));
+          PathPlannerPath path =
+              new PathPlannerPath(
+                  waypoints,
+                  CONSTRAINTS,
+                  new IdealStartingState(0.0, start.getRotation()),
+                  new GoalEndState(0.0, end.getRotation()));
+          //this path already ends at the right side's pose, so followPath shouldnt flip it again
+          path.preventFlipping = true;
+          return path;
         },
         name);
   }
