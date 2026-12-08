@@ -1,28 +1,28 @@
 package first.robot;
 
-import static first.robot.constants.SwerveConstants.*;
 import static first.robot.constants.VisionConstants.*;
 
 import com.ctre.phoenix6.CANBus;
 import first.robot.constants.AkitConstants;
 import first.robot.constants.ControllerConstants;
+import first.robot.constants.DriveConstants;
 import first.robot.mechanisms.Superstructure;
+import first.robot.mechanisms.drive.Drive;
 import first.robot.mechanisms.drive.GyroIO;
 import first.robot.mechanisms.drive.GyroIOPigeon2;
 import first.robot.mechanisms.drive.ModuleIO;
-import first.robot.mechanisms.drive.ModuleIOSim;
 import first.robot.mechanisms.drive.ModuleIOTalonFX;
-import first.robot.mechanisms.drive.SwerveSubsystem;
 import first.robot.mechanisms.elevator.ElevatorIO;
 import first.robot.mechanisms.elevator.ElevatorIOSim;
 import first.robot.mechanisms.elevator.ElevatorIOTalonFX;
 import first.robot.mechanisms.roller.RollerIO;
 import first.robot.mechanisms.roller.RollerIOSim;
 import first.robot.mechanisms.roller.RollerIOTalonFX;
+import first.robot.mechanisms.vision.Vision;
+import first.robot.mechanisms.vision.VisionCamera;
 import first.robot.mechanisms.vision.VisionIO;
-import first.robot.mechanisms.vision.VisionIOPhotonVision;
-import first.robot.mechanisms.vision.VisionIOPhotonVisionSim;
-import first.robot.mechanisms.vision.VisionSubsystem;
+import first.robot.mechanisms.vision.VisionIOPhoton;
+import first.utils.PhoenixUtil;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedOpModeRobot;
 import org.littletonrobotics.junction.Logger;
@@ -32,12 +32,13 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.button.CommandDualSenseController;
 import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.system.Timer;
 
 public class Robot extends LoggedOpModeRobot {
   //public so opmodes can use them
-  public final SwerveSubsystem swerve;
+  public final Drive drive;
   public final Superstructure superstructure; //elevator + rollers
-  public final VisionSubsystem vision;
+  public final Vision vision;
   public final CommandDualSenseController controller =
       new CommandDualSenseController(ControllerConstants.CONTROLLER_PORT);
 
@@ -68,71 +69,73 @@ public class Robot extends LoggedOpModeRobot {
     // REAL, SIM, OR REPLAY FOR EACH MECHANISM:
     switch (AkitConstants.CURRENT_MODE) {
       case REAL:
-        //one CAN bus for the whole robot, passed into every real hardware class
-        //systemcore CAN port everything is plugged into (placeholder)
+        //systemcore CAN port the elevator + rollers are plugged into (placeholder)
+        //drive + gyro pick their own ports in DriveConstants
         CANBus canBus = new CANBus(CANPort.CAN_S0);
 
-        swerve =
-            new SwerveSubsystem(
-                new GyroIOPigeon2(canBus),
-                new ModuleIOTalonFX(
-                    canBus, FL_DRIVE_ID, FL_STEER_ID, FL_ENCODER_ID, FL_ENCODER_OFFSET),
-                new ModuleIOTalonFX(
-                    canBus, FR_DRIVE_ID, FR_STEER_ID, FR_ENCODER_ID, FR_ENCODER_OFFSET),
-                new ModuleIOTalonFX(
-                    canBus, BL_DRIVE_ID, BL_STEER_ID, BL_ENCODER_ID, BL_ENCODER_OFFSET),
-                new ModuleIOTalonFX(
-                    canBus, BR_DRIVE_ID, BR_STEER_ID, BR_ENCODER_ID, BR_ENCODER_OFFSET));
+        drive =
+            new Drive(
+                new GyroIOPigeon2(),
+                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[0]),
+                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[1]),
+                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[2]),
+                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[3]));
         superstructure =
             new Superstructure(new ElevatorIOTalonFX(canBus), new RollerIOTalonFX(canBus));
         vision =
-            new VisionSubsystem(
-                swerve::addVisionMeasurement,
-                new VisionIOPhotonVision(FRONT_LEFT_CAMERA_NAME, ROBOT_TO_FRONT_LEFT_CAMERA),
-                new VisionIOPhotonVision(FRONT_RIGHT_CAMERA_NAME, ROBOT_TO_FRONT_RIGHT_CAMERA),
-                new VisionIOPhotonVision(BACK_CAMERA_NAME, ROBOT_TO_BACK_CAMERA));
+            createVision(
+                new VisionIOPhoton(FRONT_LEFT_CAMERA),
+                new VisionIOPhoton(FRONT_RIGHT_CAMERA),
+                new VisionIOPhoton(BACK_CAMERA));
         break;
 
       case SIM:
-        //no sim gyro, swerve gets the angle from the wheels
-        swerve =
-            new SwerveSubsystem(
+        drive =
+            new Drive(
                 new GyroIO() {},
-                new ModuleIOSim(),
-                new ModuleIOSim(),
-                new ModuleIOSim(),
-                new ModuleIOSim());
+                new ModuleIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {},
+                new ModuleIO() {});
         superstructure = new Superstructure(new ElevatorIOSim(), new RollerIOSim());
-        vision =
-            new VisionSubsystem(
-                swerve::addVisionMeasurement,
-                new VisionIOPhotonVisionSim(
-                    FRONT_LEFT_CAMERA_NAME, ROBOT_TO_FRONT_LEFT_CAMERA, swerve::getPose),
-                new VisionIOPhotonVisionSim(
-                    FRONT_RIGHT_CAMERA_NAME, ROBOT_TO_FRONT_RIGHT_CAMERA, swerve::getPose),
-                new VisionIOPhotonVisionSim(BACK_CAMERA_NAME, ROBOT_TO_BACK_CAMERA, swerve::getPose));
+        vision = createVision(new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
         break;
 
       default:
         //replay: empty IO, data comes from the log
-        swerve =
-            new SwerveSubsystem(
+        drive =
+            new Drive(
                 new GyroIO() {},
                 new ModuleIO() {},
                 new ModuleIO() {},
                 new ModuleIO() {},
                 new ModuleIO() {});
         superstructure = new Superstructure(new ElevatorIO() {}, new RollerIO() {});
-        vision =
-            new VisionSubsystem(
-                swerve::addVisionMeasurement, new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
+        vision = createVision(new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
         break;
     }
+
+    //when odometry gets reset, vision forgets its old heading history
+    drive.setPoseResetListener(
+        pose -> vision.resetHeading(Timer.getTimestamp(), pose.getRotation()));
+    //stands still when nothing else is driving
+    drive.setDefaultCommand(drive.stopCommand());
+  }
+
+  private Vision createVision(VisionIO frontLeft, VisionIO frontRight, VisionIO back) {
+    return new Vision(
+        drive::addVisionMeasurement,
+        drive::getRotation,
+        new VisionCamera(frontLeft, FRONT_LEFT_CAMERA),
+        new VisionCamera(frontRight, FRONT_RIGHT_CAMERA),
+        new VisionCamera(back, BACK_CAMERA));
   }
 
   //runs every 20ms
   @Override
   public void robotPeriodic() {
+    //reads all CAN sensor values for this loop
+    PhoenixUtil.refreshAllStatusSignals();
     //runs commands v3 (buttons, commands, mechanism periodics)
     Scheduler.getDefault().run();
   }

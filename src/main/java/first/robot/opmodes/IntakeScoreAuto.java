@@ -23,7 +23,7 @@ public class IntakeScoreAuto implements OpMode {
 
   //start -> human station -> intake -> high shelf -> score -> elevator home
   private Command intakeAndScore(Robot robot) {
-    var swerve = robot.swerve;
+    var swerve = robot.drive;
     var superstructure = robot.superstructure; //elevator + rollers
 
     return Command.noRequirements(coroutine -> {

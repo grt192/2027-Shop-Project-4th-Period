@@ -12,6 +12,8 @@ public final class AkitConstants {
   //real robot always uses REAL, otherwise uses SIM_MODE
   public static final Mode CURRENT_MODE = RobotBase.isReal() ? Mode.REAL : SIM_MODE;
 
+  public static final boolean TUNING_MODE = true;
+
   public enum Mode {
     REAL, //running on the real robot
     SIM, //running the physics simulator on a laptop
