@@ -3,7 +3,6 @@ package first.robot.opmodes;
 import static first.robot.constants.AutoConstants.*;
 
 import first.robot.Robot;
-import first.robot.commands.DriveCommands;
 import first.robot.mechanisms.Superstructure;
 import first.robot.mechanisms.drive.Drive;
 import org.wpilib.command3.Command;
@@ -59,7 +58,7 @@ public class AssistedTeleop implements OpMode {
     return Command.noRequirements(coroutine -> {
           //awaitAll = do both at the same time, wait for both to finish
           coroutine.awaitAll(
-              DriveCommands.driveToPose(swerve, () -> HUMAN_STATION_POSE, "DriveToHumanStation"),
+              swerve.driveToPose(() -> HUMAN_STATION_POSE, "DriveToHumanStation"),
               superstructure.goToHumanIntake());
           coroutine.await(superstructure.intake());
         })
@@ -70,8 +69,8 @@ public class AssistedTeleop implements OpMode {
   private Command autoDriveScore(Drive swerve, Superstructure superstructure) {
     return Command.noRequirements(coroutine -> {
           coroutine.awaitAll(
-              DriveCommands.driveToPose(
-                  swerve, () -> lowShelfSelected ? LOW_SHELF_POSE : HIGH_SHELF_POSE, "DriveToShelf"),
+              swerve.driveToPose(
+                  () -> lowShelfSelected ? LOW_SHELF_POSE : HIGH_SHELF_POSE, "DriveToShelf"),
               lowShelfSelected ? superstructure.goToLowShelf() : superstructure.goToHighShelf());
           coroutine.await(superstructure.outtake());
         })

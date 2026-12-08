@@ -10,6 +10,7 @@ public final class AutoConstants {
   //where the robot goes (meters from the field corner, robot facing angle)
   //guessed from the apriltag positions, measure on the real shop field
   //(0,0) = field corner by tags 1-2, x along the long side, y along the short side
+  //ALL of these are BLUE side spots, Drive flips them to the other side when we're red
 
   //where the robot starts auto (home square)
   public static final Pose2d START_POSE = new Pose2d(1.5, 2.3, Rotation2d.fromDegrees(0));

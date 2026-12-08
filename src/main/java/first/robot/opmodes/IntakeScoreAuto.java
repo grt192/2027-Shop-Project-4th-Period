@@ -4,7 +4,7 @@ import static first.robot.constants.AutoConstants.*;
 import static org.wpilib.units.Units.Seconds;
 
 import first.robot.Robot;
-import first.robot.commands.DriveCommands;
+import first.robot.mechanisms.drive.Drive;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Trigger;
 import org.wpilib.driverstation.RobotState;
@@ -27,12 +27,12 @@ public class IntakeScoreAuto implements OpMode {
     var superstructure = robot.superstructure; //elevator + rollers
 
     return Command.noRequirements(coroutine -> {
-          //tell odometry where the robot starts
-          swerve.setPose(START_POSE);
+          //tell odometry where the robot starts (flipped to our side on red)
+          swerve.setPose(Drive.flipForAlliance(START_POSE));
 
           //drive to human station while raising the elevator
           coroutine.awaitAll(
-              DriveCommands.driveToPose(swerve, () -> HUMAN_STATION_POSE, "Auto.ToHumanStation"),
+              swerve.driveToPose(() -> HUMAN_STATION_POSE, "Auto.ToHumanStation"),
               superstructure.goToHumanIntake());
 
           //intake for a set time
@@ -40,7 +40,7 @@ public class IntakeScoreAuto implements OpMode {
 
           //drive to high shelf while raising the elevator
           coroutine.awaitAll(
-              DriveCommands.driveToPose(swerve, () -> HIGH_SHELF_POSE, "Auto.ToHighShelf"),
+              swerve.driveToPose(() -> HIGH_SHELF_POSE, "Auto.ToHighShelf"),
               superstructure.goToHighShelf());
 
           //outtake for a set time

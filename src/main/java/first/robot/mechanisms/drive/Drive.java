@@ -1,11 +1,28 @@
 package first.robot.mechanisms.drive;
 
+import static first.robot.constants.AutoConstants.*;
+
+import com.pathplanner.lib.config.ModuleConfig;
+import com.pathplanner.lib.config.PIDConstants;
+import com.pathplanner.lib.config.RobotConfig;
+import com.pathplanner.lib.controllers.PPHolonomicDriveController;
+import com.pathplanner.lib.path.GoalEndState;
+import com.pathplanner.lib.path.IdealStartingState;
+import com.pathplanner.lib.path.PathConstraints;
+import com.pathplanner.lib.path.PathPlannerPath;
+import com.pathplanner.lib.path.Waypoint;
+import com.pathplanner.lib.trajectory.PathPlannerTrajectory;
+import com.pathplanner.lib.trajectory.PathPlannerTrajectoryState;
+import com.pathplanner.lib.util.FlippingUtil;
 import first.robot.constants.DriveConstants;
+import first.robot.constants.FieldConstants;
 import first.robot.mechanisms.vision.TimestampedVisionUpdate;
 import first.utils.ComponentStatus.BrakeMode;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
@@ -21,10 +38,60 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.system.Timer;
 
 public class Drive implements Mechanism {
+    // PATHPLANNER SETUP:
+    //robot info pathplanner uses so paths have realistic speeds
+    private static final RobotConfig ROBOT_CONFIG =
+        new RobotConfig(
+            ROBOT_MASS_KG,
+            ROBOT_MOI,
+            new ModuleConfig(
+                DriveConstants.WHEEL_RADIUS_METERS,
+                DriveConstants.MAX_LINEAR_SPEED_MPS,
+                WHEEL_COF,
+                DCMotor.getKrakenX60(1),
+                DriveConstants.Drive.GEAR_REDUCTION,
+                DriveConstants.Drive.STATOR_CURRENT_LIMIT_AMPS,
+                1),
+            DriveConstants.MODULE_TRANSLATIONS);
+
+    //speed limits for paths made on the fly
+    private static final PathConstraints PATH_CONSTRAINTS =
+        new PathConstraints(
+            MAX_VELOCITY_MPS,
+            MAX_ACCEL_MPS_SQ,
+            MAX_ANGULAR_VELOCITY_RAD_PER_SEC,
+            MAX_ANGULAR_ACCEL_RAD_PER_SEC_SQ,
+            12.0);
+
+    //PID that pulls the robot back onto the path
+    private static final PPHolonomicDriveController PATH_CONTROLLER =
+        new PPHolonomicDriveController(
+            new PIDConstants(TRANSLATION_KP, 0.0, 0.0), new PIDConstants(ROTATION_KP, 0.0, 0.0));
+
+    // ALLIANCE FLIPPING:
+    //every pose and path is written for BLUE, on red they get flipped to the other side
+    //pathplanner thinks the field is full size, so tell it the shop field size
+    //(red side = blue side rotated 180, which is pathplanner's default flip)
+    static {
+        FlippingUtil.fieldSizeX = FieldConstants.FIELD_LENGTH_METERS;
+        FlippingUtil.fieldSizeY = FieldConstants.FIELD_WIDTH_METERS;
+    }
+
+    //true if the driver station says red (counts as blue until it knows)
+    public static boolean isRedAlliance() {
+        return MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED;
+    }
+
+    //blue pose in, same pose on our side out (no change on blue)
+    public static Pose2d flipForAlliance(Pose2d bluePose) {
+        return isRedAlliance() ? FlippingUtil.flipFieldPose(bluePose) : bluePose;
+    }
+
     private final GyroIO gyroIO;
     private final GyroIOInputsAutoLogged gyroInputs = new GyroIOInputsAutoLogged();
     private final Module[] modules = new Module[4];
@@ -161,6 +228,78 @@ public class Drive implements Mechanism {
 
     public Command resetDriverHeadingCommand() {
         return run(coroutine -> resetDriverHeading()).named("Drive.ResetDriverHeading");
+    }
+
+    // PATH FOLLOWING (commands v3 + pathplanner's path math):
+    //pathplanner's own AutoBuilder commands are commands v2, so we follow paths ourselves
+
+    //follows a path, the supplier makes/loads the path right when the command starts
+    public Command followPath(Supplier<PathPlannerPath> pathSupplier, String name) {
+        return run(coroutine -> {
+            PathPlannerPath path = pathSupplier.get();
+            if (path == null) {
+                return; //no path (already there, or it didnt load)
+            }
+
+            //red = flip the path to our side (checked now since the alliance is known by the time it runs)
+            if (isRedAlliance() && !path.preventFlipping) {
+                path = path.flipPath();
+            }
+
+            //turn the path into a timed plan, starting from how the robot is moving right now
+            PathPlannerTrajectory trajectory =
+                path.generateTrajectory(getChassisVelocities(), getRotation(), ROBOT_CONFIG);
+            PATH_CONTROLLER.reset(getPose(), getChassisVelocities());
+
+            //every loop: look up where we should be right now and drive toward it
+            double startTime = Timer.getTimestamp();
+            double elapsed = 0.0;
+            while (elapsed < trajectory.getTotalTimeSeconds()) {
+                elapsed = Timer.getTimestamp() - startTime;
+                PathPlannerTrajectoryState target = trajectory.sample(elapsed);
+                Logger.recordOutput("Auto/TargetPose", target.pose);
+                runVelocity(PATH_CONTROLLER.calculateRobotRelativeSpeeds(getPose(), target));
+                coroutine.yield(); //wait for the next loop
+            }
+
+            //path done
+            stop();
+        })
+            //if the path gets cut off early (button let go, auto ends) stop the wheels too
+            .whenCanceled(this::stop)
+            .named(name);
+    }
+
+    //makes a straight path from where the robot is now to the target, then follows it
+    //target is a BLUE side pose, it gets flipped here on red
+    public Command driveToPose(Supplier<Pose2d> targetSupplier, String name) {
+        return followPath(() -> {
+            Pose2d start = getPose();
+            Pose2d end = flipForAlliance(targetSupplier.get());
+
+            //already close enough, skip driving
+            if (start.getTranslation().getDistance(end.getTranslation()) < AT_POSE_TOLERANCE_METERS) {
+                return null;
+            }
+
+            //direction the robot travels (not the way it faces)
+            Rotation2d travel = new Rotation2d(end.getX() - start.getX(), end.getY() - start.getY());
+            List<Waypoint> waypoints =
+                PathPlannerPath.waypointsFromPoses(
+                    new Pose2d(start.getTranslation(), travel),
+                    new Pose2d(end.getTranslation(), travel));
+
+            //start facing the way it faces now, end facing the target angle and stopped
+            PathPlannerPath path =
+                new PathPlannerPath(
+                    waypoints,
+                    PATH_CONSTRAINTS,
+                    new IdealStartingState(0.0, start.getRotation()),
+                    new GoalEndState(0.0, end.getRotation()));
+            //already on the right side, so followPath shouldnt flip it again
+            path.preventFlipping = true;
+            return path;
+        }, name);
     }
 
     public SwerveModulePosition[] getModulePositions() {
