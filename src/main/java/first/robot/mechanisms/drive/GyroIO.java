@@ -1,16 +1,22 @@
 package first.robot.mechanisms.drive;
 
 import org.littletonrobotics.junction.AutoLog;
-import org.wpilib.math.geometry.Rotation2d;
 
 public interface GyroIO {
 
-  @AutoLog
-  public static class GyroIOInputs {
-    public boolean connected = false;
-    public Rotation2d yawPosition = Rotation2d.ZERO; //which way the robot faces
-    public double yawVelocityRadPerSec = 0.0; //how fast its turning
-  }
+    @AutoLog
+    public static class GyroIOInputs {
+        public double yawPositionRot = 0.0;
+        public double yawVelocityRPS = 0.0;
+        public double pitchPositionRot = 0.0;
+        public double rollPositionRot = 0.0;
+        public double tempC = 0.0;
+        public boolean connected = false;
+    }
 
-  public default void updateInputs(GyroIOInputs inputs) {}
+    default void updateInputs(GyroIOInputs inputs) {
+    }
+
+    default void setYaw(double yawRot) {
+    }
 }

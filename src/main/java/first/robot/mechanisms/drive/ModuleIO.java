@@ -1,33 +1,64 @@
 package first.robot.mechanisms.drive;
 
 import org.littletonrobotics.junction.AutoLog;
-import org.wpilib.math.geometry.Rotation2d;
+
+import first.utils.ComponentStatus.BrakeMode;
+import first.utils.ComponentStatus.EncoderHealth;
 
 public interface ModuleIO {
 
-  @AutoLog
-  public static class ModuleIOInputs {
-    public boolean driveConnected = false;
-    public double drivePositionRad = 0.0; //how far the wheel has rolled (radians)
-    public double driveVelocityRadPerSec = 0.0;
-    public double driveAppliedVolts = 0.0;
-    public double driveCurrentAmps = 0.0;
+    @AutoLog
+    public static class ModuleIOInputs {
+        public double drivePositionRot = 0.0;
+        public double driveVelocityRPS = 0.0;
+        public double driveAppliedVoltage = 0.0;
+        public double driveSupplyCurrentAmps = 0.0;
+        public double driveStatorCurrentAmps = 0.0;
+        public double driveTempC = 0.0;
+        public boolean driveTempFault = false;
+        public boolean driveConnected = false;
 
-    public boolean steerConnected = false;
-    public boolean encoderConnected = false;
-    public Rotation2d steerPosition = Rotation2d.ZERO; //which way the wheel points
-    public double steerAppliedVolts = 0.0;
-    public double steerCurrentAmps = 0.0;
-  }
+        public double steerPositionRot = 0.0;
+        public double steerVelocityRPS = 0.0;
+        public double steerAppliedVoltage = 0.0;
+        public double steerSupplyCurrentAmps = 0.0;
+        public double steerStatorCurrentAmps = 0.0;
+        public double steerTempC = 0.0;
+        public boolean steerTempFault = false;
+        public boolean steerConnected = false;
 
-  public default void updateInputs(ModuleIOInputs inputs) {}
+        public double encoderAbsolutePositionRot = 0.0;
+        public EncoderHealth encoderHealth = EncoderHealth.Unknown;
+        public boolean encoderConnected = false;
+    }
 
-  //spins wheel at this speed (rad/s)
-  public default void setDriveVelocity(double velocityRadPerSec) {}
+    default void updateInputs(ModuleIOInputs inputs) {
+    }
 
-  //points wheel this way
-  public default void setSteerPosition(Rotation2d angle) {}
+    default void updateDrivePID(double kP, double kI, double kD) {
+    }
 
-  //stops both motors
-  public default void stop() {}
+    default void updateSteerPID(double kP, double kI, double kD) {
+    }
+
+    default void setDriveBrakeMode(BrakeMode mode) {
+    }
+
+    default void setDriveVoltageOut(double voltsOut) {
+    }
+
+    default void setSteerVoltageOut(double voltsOut) {
+    }
+
+    default void setDriveVelocityOut(double velocityOutRPS, double feedforwardVolts) {
+    }
+
+    default void setSteerPositionOut(double positionOutRot) {
+    }
+
+    default void stopDrive() {
+    }
+
+    default void stopSteer() {
+    }
 }

@@ -16,7 +16,7 @@ public class MainTeleop implements OpMode {
 
   public MainTeleop(Robot robot) {
     var controller = robot.controller;
-    var swerve = robot.swerve;
+    var swerve = robot.drive;
     var superstructure = robot.superstructure; //elevator + rollers
 
     //sticks: left = drive, right = turn (flipped bc up/left is negative)
@@ -27,7 +27,7 @@ public class MainTeleop implements OpMode {
             () -> -controller.getRightX()));
 
     //options: way the robot faces now = forward
-    controller.options().onTrue(swerve.resetHeading());
+    controller.options().onTrue(swerve.resetDriverHeadingCommand());
 
     //d-pad: elevator heights on press
     controller.dpadDown().onTrue(superstructure.goHome());

@@ -5,7 +5,7 @@ import static first.robot.constants.AutoConstants.*;
 import first.robot.Robot;
 import first.robot.commands.DriveCommands;
 import first.robot.mechanisms.Superstructure;
-import first.robot.mechanisms.drive.SwerveSubsystem;
+import first.robot.mechanisms.drive.Drive;
 import org.wpilib.command3.Command;
 import org.wpilib.opmode.OpMode;
 import org.wpilib.opmode.Teleop;
@@ -19,7 +19,7 @@ public class AssistedTeleop implements OpMode {
 
   public AssistedTeleop(Robot robot) {
     var controller = robot.controller;
-    var swerve = robot.swerve;
+    var swerve = robot.drive;
     var superstructure = robot.superstructure; //elevator + rollers
 
     //sticks: left = drive, right = turn (flipped bc up/left is negative)
@@ -30,7 +30,7 @@ public class AssistedTeleop implements OpMode {
             () -> -controller.getRightX()));
 
     //options: way the robot faces now = forward
-    controller.options().onTrue(swerve.resetHeading());
+    controller.options().onTrue(swerve.resetDriverHeadingCommand());
 
     //d-pad: elevator heights on press
     controller.dpadDown().onTrue(superstructure.goHome());
@@ -54,7 +54,7 @@ public class AssistedTeleop implements OpMode {
   }
 
   //drives to the human station WHILE raising the elevator, then intakes until cancelled
-  private Command autoDriveIntake(SwerveSubsystem swerve, Superstructure superstructure) {
+  private Command autoDriveIntake(Drive swerve, Superstructure superstructure) {
     //noRequirements = this command doesnt own a mechanism itself, the commands inside do
     return Command.noRequirements(coroutine -> {
           //awaitAll = do both at the same time, wait for both to finish
@@ -67,7 +67,7 @@ public class AssistedTeleop implements OpMode {
   }
 
   //drives to the selected shelf WHILE raising the elevator, then outtakes until cancelled
-  private Command autoDriveScore(SwerveSubsystem swerve, Superstructure superstructure) {
+  private Command autoDriveScore(Drive swerve, Superstructure superstructure) {
     return Command.noRequirements(coroutine -> {
           coroutine.awaitAll(
               DriveCommands.driveToPose(
