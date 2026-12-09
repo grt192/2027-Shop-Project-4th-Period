@@ -1,0 +1,73 @@
+{
+  "version": "2025.0",
+  "command": {
+    "type": "sequential",
+    "data": {
+      "commands": [
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Start To Intake"
+          }
+        },
+        {
+          "type": "named",
+          "data": {
+            "name": "rollerIntake"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Intake to Outtake 1"
+          }
+        },
+        {
+          "type": "named",
+          "data": {
+            "name": "rollerOuttake"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Outtake to Intake 1"
+          }
+        },
+        {
+          "type": "named",
+          "data": {
+            "name": "rollerIntake"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Intake to Outtake 2"
+          }
+        },
+        {
+          "type": "named",
+          "data": {
+            "name": "rollerOuttake"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Outtake to Intake 2"
+          }
+        },
+        {
+          "type": "named",
+          "data": {
+            "name": "rollerIntake"
+          }
+        }
+      ]
+    }
+  },
+  "resetOdom": true,
+  "folder": null,
+  "choreoAuto": false
+}
