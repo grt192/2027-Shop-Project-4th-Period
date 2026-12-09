@@ -28,6 +28,7 @@ import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
@@ -300,6 +301,34 @@ public class Drive implements Mechanism {
             path.preventFlipping = true;
             return path;
         }, name);
+    }
+
+    // PATH FILES (paths drawn in the pathplanner app):
+    //files live in src/main/deploy/pathplanner/paths/NAME.path
+
+    //loads a path file by name (no .path at the end)
+    //if it cant load, shows an error on the driver station and gives back null instead of crashing
+    public static PathPlannerPath loadPath(String pathName) {
+        try {
+            return PathPlannerPath.fromPathFile(pathName);
+        } catch (Exception e) {
+            DriverStationErrors.reportError("Couldnt load path " + pathName + ": " + e.getMessage(), false);
+            return null;
+        }
+    }
+
+    //follows a path that was already loaded (gets flipped on red like every other path)
+    public Command followPath(PathPlannerPath path, String name) {
+        return followPath(() -> path, name);
+    }
+
+    //tells odometry the robot is sitting at the start of this path (flipped on red)
+    //only right if the robot is really placed there before auto
+    public void resetToPathStart(PathPlannerPath path) {
+        if (path == null) {
+            return;
+        }
+        path.getStartingHolonomicPose().ifPresent(pose -> setPose(flipForAlliance(pose)));
     }
 
     public SwerveModulePosition[] getModulePositions() {
