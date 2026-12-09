@@ -76,6 +76,8 @@ public final class ElevatorConstants {
   public static final double CANRANGE_HOME_DISTANCE = 0.05;
   //readings weaker than this are ignored (2000 is CTRE's example value)
   public static final double CANRANGE_MIN_SIGNAL_STRENGTH = 2000.0;
+
+//canrange FOR ZEROING AT TE START:
   //on enable: if encoder and CANrange heights are further apart than this (meters), warn
   public static final double ZERO_CHECK_TOLERANCE_METERS = 0.03;
 
