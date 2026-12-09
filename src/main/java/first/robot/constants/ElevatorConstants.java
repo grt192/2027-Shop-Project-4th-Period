@@ -26,7 +26,7 @@ public final class ElevatorConstants {
 
   // gearing (from CAD?)
   // motor rotations per drum/sprocket rotation (ex: 5.0 means a 5:1 gearbox)
-  public static final double GEAR_RATIO = 5.0;
+  public static final double GEAR_RATIO = 6.0;
 
   // radius of the drum or sprocket that pulls the elevator up (in meters)
   public static final double DRUM_RADIUS_METERS = 0.0254;
