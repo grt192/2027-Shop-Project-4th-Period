@@ -36,10 +36,10 @@ public final class AutoConstants {
   //how close (meters) counts as already there (skips driving)
   public static final double AT_POSE_TOLERANCE_METERS = 0.05;
 
-  // ROBOT INFO FOR PATHPLANNER:
-  public static final double ROBOT_MASS_KG = 50.0;
-  public static final double ROBOT_MOI = 5.0; //how hard the robot is to spin (kg*m^2)
-  public static final double WHEEL_COF = 1.2; //wheel grip
+  // ROBOT INFO FOR PATHPLANNER (from the SP4 wiki, without battery):
+  public static final double ROBOT_MASS_KG = 35.199; //77.6 lb, add ~5.7 kg if counting the battery
+  public static final double ROBOT_MOI = 4.657; //how hard the robot is to spin (kg*m^2)
+  public static final double WHEEL_COF = 1.5; //wheel grip
 
   // AUTO TIMING:
   //how long the rollers run in auto (seconds)

@@ -28,7 +28,7 @@ public final class RollerConstants {
 
   // SIM ONLY:
   // motor rotations per roller rotation
-  public static final double SIM_GEAR_RATIO = 3.0;
+  public static final double SIM_GEAR_RATIO = 3.0; //TBD ask Julius (end effector gear ratio, assembly changed and its new)
   //how hard the roller is to spin up (kg*m^2), small number for a light roller (dk why itss kg*m^2)
   public static final double SIM_MOI = 0.001;
 }
