@@ -51,6 +51,16 @@ public class ElevatorIOSim implements ElevatorIO {
       appliedVolts = 0.0;
     }
     appliedVolts = Math.clamp(appliedVolts, -MAX_VOLTAGE, MAX_VOLTAGE);
+
+    //fake soft limits (same as the talonfx): no pushing up past the top or down past the bottom
+    double encoderRotations = simMotorRotations() + encoderOffsetRotations;
+    if (encoderRotations >= MAX_ROTATIONS && appliedVolts > 0.0) {
+      appliedVolts = 0.0;
+    }
+    if (encoderRotations <= MIN_ROTATIONS && appliedVolts < 0.0) {
+      appliedVolts = 0.0;
+    }
+
     sim.setInputVoltage(appliedVolts);
     sim.update(LOOP_PERIOD_SECS);
 

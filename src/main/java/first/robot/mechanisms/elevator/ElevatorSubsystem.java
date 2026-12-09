@@ -6,16 +6,22 @@ import org.littletonrobotics.junction.Logger;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.command3.Scheduler;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.RobotState;
 
 //elevator carriage: moves the end effector between 4 preset heights
 //this is the ONLY place that deals in height (meters), the IO layer is all motor rotations
 //uses the IO layer so the same code works on the real robot, in sim, and in log replay
+//
+//zeroing: the encoder = 0 when the code starts (elevator has to be all the way down)
+//the CANrange (TOF) is only used to double check that on every enable, it never changes the zero
 public class ElevatorSubsystem implements Mechanism {
   private final ElevatorIO io;
   private final ElevatorIOInputsAutoLogged inputs = new ElevatorIOInputsAutoLogged();
 
   private double targetHeight = HOME_HEIGHT; //where the elevator is trying to go (meters)
-  private boolean zeroedWithCanrange = false; //true once the CANrange has set the encoder
+  private boolean wasEnabled = false; //to catch the moment the robot gets enabled
+  private boolean zeroCheckOK = true; //false if the encoder and CANrange disagreed on enable
 
   public ElevatorSubsystem(ElevatorIO io) {
     this.io = io;
@@ -38,24 +44,48 @@ public class ElevatorSubsystem implements Mechanism {
     return rotations / MOTOR_ROTATIONS_PER_METER;
   }
 
-  //runs every 20ms: read sensors, log everything, zero with the CANrange once
+  //keeps a height inside the soft limits, so a target past them is never asked for
+  private static double clampHeight(double heightMeters) {
+    return Math.clamp(
+        heightMeters, rotationsToHeight(MIN_ROTATIONS), rotationsToHeight(MAX_ROTATIONS));
+  }
+
+  //runs every 20ms: read sensors, check the zero on enable, log everything
   private void periodic() {
     io.updateInputs(inputs);
     Logger.processInputs("Elevator", inputs);
 
-    //first good CANrange reading = tell the encoder the real height
-    //(so the elevator doesnt HAVE to start at the bottom anymore)
-    if (!zeroedWithCanrange && inputs.canrangeValid) {
-      io.resetRotations(heightToRotations(getCanrangeHeight()));
-      zeroedWithCanrange = true;
+    //the moment the robot gets enabled: does the CANrange agree with the encoder?
+    boolean enabled = RobotState.isEnabled();
+    if (enabled && !wasEnabled) {
+      checkZero();
     }
+    wasEnabled = enabled;
 
     Logger.recordOutput("Elevator/HeightMeters", getHeight());
     Logger.recordOutput("Elevator/TargetHeight", targetHeight);
     Logger.recordOutput("Elevator/TargetRotations", heightToRotations(targetHeight));
     Logger.recordOutput("Elevator/CanrangeHeightMeters", getCanrangeHeight());
+    //encoder height minus CANrange height (should stay close to 0)
+    Logger.recordOutput("Elevator/EncoderMinusCanrangeMeters", getHeight() - getCanrangeHeight());
     Logger.recordOutput("Elevator/AtTarget", atTarget());
-    Logger.recordOutput("Elevator/ZeroedWithCanrange", zeroedWithCanrange);
+    Logger.recordOutput("Elevator/ZeroCheckOK", zeroCheckOK);
+  }
+
+  //compares encoder height to CANrange height, warns on the driver station if theyre too far apart
+  //(only a warning, the CANrange can be off sometimes so it doesnt change anything)
+  private void checkZero() {
+    if (!inputs.canrangeValid) {
+      DriverStationErrors.reportWarning("Elevator: CANrange reading not valid, couldnt check zero", false);
+      return;
+    }
+    double difference = Math.abs(getHeight() - getCanrangeHeight());
+    zeroCheckOK = difference <= ZERO_CHECK_TOLERANCE_METERS;
+    if (!zeroCheckOK) {
+      DriverStationErrors.reportWarning(
+          "TOF sensor detects that elevator height is not at home. Check if its properly at the bottom.",
+          false);
+    }
   }
 
   //current height in meters (from the motor encoder)
@@ -78,10 +108,11 @@ public class ElevatorSubsystem implements Mechanism {
   }
 
   //moves to a height and FINISHES once it gets there (the default command then keeps holding it)
+  //heights past the soft limits get clamped to the limit
   public Command moveTo(double height, String name) {
     return run(coroutine -> {
-          targetHeight = height;
-          io.setTargetRotations(heightToRotations(height));
+          targetHeight = clampHeight(height);
+          io.setTargetRotations(heightToRotations(targetHeight));
           coroutine.waitUntil(this::atTarget); //pause here until we reach the height
         })
         .named(name);
@@ -89,16 +120,7 @@ public class ElevatorSubsystem implements Mechanism {
 
   //the 4 preset heights
   public Command goHome() {
-    return run(coroutine -> {
-          targetHeight = HOME_HEIGHT;
-          io.setTargetRotations(heightToRotations(HOME_HEIGHT));
-          coroutine.waitUntil(this::atTarget);
-          //at the bottom = good time to re-sync the encoder with the CANrange
-          if (inputs.canrangeValid) {
-            io.resetRotations(heightToRotations(getCanrangeHeight()));
-          }
-        })
-        .named("Elevator.GoHome");
+    return moveTo(HOME_HEIGHT, "Elevator.GoHome");
   }
 
   public Command goToHumanIntake() {

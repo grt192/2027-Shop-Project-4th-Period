@@ -49,6 +49,12 @@ public final class ElevatorConstants {
   //height tolerance (meters)
   public static final double HEIGHT_TOLERANCE = 0.02;
 
+  // SOFT LIMITS (motor rotations from the encoder, the motor wont drive past these)
+  //encoder = 0 when the code starts, so the elevator HAS to be all the way down at startup
+  //measure on the robot: move it by hand to the top/bottom and read Elevator/positionRotations
+  public static final double MIN_ROTATIONS = 0.0; //bottom (home)
+  public static final double MAX_ROTATIONS = 36.0; //top, a bit under MAX_HEIGHT (1m = ~37.6 rotations)
+
   // PID  and gravity for tuning:
   // volts per motor rotation of error (the motors work in rotations now, not meters)
   public static final double KP = 0.64;
@@ -63,12 +69,15 @@ public final class ElevatorConstants {
   public static final double MAX_VOLTAGE = 6.0;
 
   //CANrange (for the time of flight sensor):
+  //only used to CHECK the encoder (logged + warning), it never changes the zero
 
   //the distance the CANrange reads (meters) when the elevator is at home
   //elevator height = CANrange distance - this offset
   public static final double CANRANGE_HOME_DISTANCE = 0.05;
   //readings weaker than this are ignored (2000 is CTRE's example value)
   public static final double CANRANGE_MIN_SIGNAL_STRENGTH = 2000.0;
+  //on enable: if encoder and CANrange heights are further apart than this (meters), warn
+  public static final double ZERO_CHECK_TOLERANCE_METERS = 0.03;
 
   // FOR SIMULATION ONLY:
   //rough weight of everything the elevator lifts (kg)

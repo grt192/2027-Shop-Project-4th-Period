@@ -66,6 +66,13 @@ public class ElevatorIOTalonFX implements ElevatorIO {
         .withPeakForwardVoltage(Volts.of(MAX_VOLTAGE))
         .withPeakReverseVoltage(Volts.of(-MAX_VOLTAGE));
 
+    //soft limits (motor rotations): the motor itself wont push past these
+    //forward = up, reverse = down (the follower copies the leader, so its covered too)
+    config.SoftwareLimitSwitch.ForwardSoftLimitEnable = true;
+    config.SoftwareLimitSwitch.ForwardSoftLimitThreshold = MAX_ROTATIONS;
+    config.SoftwareLimitSwitch.ReverseSoftLimitEnable = true;
+    config.SoftwareLimitSwitch.ReverseSoftLimitThreshold = MIN_ROTATIONS;
+
     leader.getConfigurator().apply(config);
     follower.getConfigurator().apply(config);
 
@@ -78,7 +85,8 @@ public class ElevatorIOTalonFX implements ElevatorIO {
         CANRANGE_MIN_SIGNAL_STRENGTH;
     canrange.getConfigurator().apply(canrangeConfig);
 
-    //start at 0 rotations (home) until the CANrange gives us a real reading
+    //ZERO: elevator is all the way down when the code starts, so that = 0 rotations
+    //(this is the only time the encoder gets zeroed)
     leader.setPosition(0.0);
 
     position = leader.getPosition();
