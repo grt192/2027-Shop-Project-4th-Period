@@ -10,23 +10,23 @@ public final class DriveConstants {
     public static final double STATUS_FREQUENCY_HZ = 100.0;
     public static final double LOOP_PERIOD_SECS = 0.02;
 
-    public static final double TRACK_WIDTH_X_METERS = 0.64643; //SP4 wiki: axles 12.725 in from center (25.45 in apart)
-    public static final double TRACK_WIDTH_Y_METERS = 0.64643; //SP4 wiki: axles 12.725 in from center (25.45 in apart)
+    public static final double TRACK_WIDTH_X_METERS = 0.64643; // SP4 wiki: axles 12.725 in from center (25.45 in apart)
+    public static final double TRACK_WIDTH_Y_METERS = 0.64643; // SP4 wiki: axles 12.725 in from center (25.45 in apart)
     public static final double DRIVE_BASE_RADIUS_METERS = Math.hypot(TRACK_WIDTH_X_METERS / 2.0, TRACK_WIDTH_Y_METERS / 2.0);
-    public static final double WHEEL_RADIUS_METERS = 0.0508; //SP4 wiki: 2.000 in
+    public static final double WHEEL_RADIUS_METERS = 0.0508; // SP4 wiki: 2.000 in
     public static final double WHEEL_CIRCUMFERENCE_METERS = 2.0 * Math.PI * WHEEL_RADIUS_METERS;
 
-    public static final double MAX_LINEAR_SPEED_MPS = 3.179; //SP4 wiki: true max drive speed
+    public static final double MAX_LINEAR_SPEED_MPS = 3.179; // SP4 wiki: true max drive speed
     public static final double MAX_ANGULAR_SPEED_RAD_PER_SEC = MAX_LINEAR_SPEED_MPS / DRIVE_BASE_RADIUS_METERS;
 
     public static final double JOYSTICK_DEADBAND = 0.1;
     public static final double X_LOCK_DELAY_SECS = 3.0;
 
     public static final Translation2d[] MODULE_TRANSLATIONS = {
-        new Translation2d(TRACK_WIDTH_X_METERS / 2.0, TRACK_WIDTH_Y_METERS / 2.0),
-        new Translation2d(TRACK_WIDTH_X_METERS / 2.0, -TRACK_WIDTH_Y_METERS / 2.0),
-        new Translation2d(-TRACK_WIDTH_X_METERS / 2.0, TRACK_WIDTH_Y_METERS / 2.0),
-        new Translation2d(-TRACK_WIDTH_X_METERS / 2.0, -TRACK_WIDTH_Y_METERS / 2.0)
+            new Translation2d(TRACK_WIDTH_X_METERS / 2.0, TRACK_WIDTH_Y_METERS / 2.0),
+            new Translation2d(TRACK_WIDTH_X_METERS / 2.0, -TRACK_WIDTH_Y_METERS / 2.0),
+            new Translation2d(-TRACK_WIDTH_X_METERS / 2.0, TRACK_WIDTH_Y_METERS / 2.0),
+            new Translation2d(-TRACK_WIDTH_X_METERS / 2.0, -TRACK_WIDTH_Y_METERS / 2.0)
     };
 
     public static final class Drive {
@@ -64,9 +64,9 @@ public final class DriveConstants {
         boolean encoderInverted) {}
 
     public static final ModuleConfig[] MODULE_CONFIGS = {
-        new ModuleConfig("FL", CANPort.CAN_S0, 0, 1, 8, true, false),
-        new ModuleConfig("FR", CANPort.CAN_S0, 2, 3, 9, true, false),
-        new ModuleConfig("BL", CANPort.CAN_S0, 4, 5, 10, true, false),
-        new ModuleConfig("BR", CANPort.CAN_S0, 6, 7, 11, true, false),
+            new ModuleConfig("FL", CANPort.CAN_S0, 0, 1, 8, true, false),
+            new ModuleConfig("FR", CANPort.CAN_S0, 2, 3, 9, true, false),
+            new ModuleConfig("BL", CANPort.CAN_S0, 4, 5, 10, true, false),
+            new ModuleConfig("BR", CANPort.CAN_S0, 6, 7, 11, true, false),
     };
 }

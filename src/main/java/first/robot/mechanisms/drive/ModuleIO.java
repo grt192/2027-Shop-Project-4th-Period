@@ -32,33 +32,23 @@ public interface ModuleIO {
         public boolean encoderConnected = false;
     }
 
-    default void updateInputs(ModuleIOInputs inputs) {
-    }
+    default void updateInputs(ModuleIOInputs inputs) {}
 
-    default void updateDrivePID(double kP, double kI, double kD) {
-    }
+    default void updateDrivePID(double kP, double kI, double kD) {}
 
-    default void updateSteerPID(double kP, double kI, double kD) {
-    }
+    default void updateSteerPID(double kP, double kI, double kD) {}
 
-    default void setDriveBrakeMode(BrakeMode mode) {
-    }
+    default void setDriveBrakeMode(BrakeMode mode) {}
 
-    default void setDriveVoltageOut(double voltsOut) {
-    }
+    default void setDriveVoltageOut(double voltsOut) {}
 
-    default void setSteerVoltageOut(double voltsOut) {
-    }
+    default void setSteerVoltageOut(double voltsOut) {}
 
-    default void setDriveVelocityOut(double velocityOutRPS, double feedforwardVolts) {
-    }
+    default void setDriveVelocityOut(double velocityOutRPS, double feedforwardVolts) {}
 
-    default void setSteerPositionOut(double positionOutRot) {
-    }
+    default void setSteerPositionOut(double positionOutRot) {}
 
-    default void stopDrive() {
-    }
+    default void stopDrive() {}
 
-    default void stopSteer() {
-    }
+    default void stopSteer() {}
 }

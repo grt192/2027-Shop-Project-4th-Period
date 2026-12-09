@@ -35,108 +35,108 @@ import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.system.Timer;
 
 public class Robot extends LoggedOpModeRobot {
-  //public so opmodes can use them
-  public final Drive drive;
-  public final Superstructure superstructure; //elevator + rollers
-  public final Vision vision;
-  public final CommandDualSenseController controller =
-      new CommandDualSenseController(ControllerConstants.CONTROLLER_PORT);
+    // public so opmodes can use them
+    public final Drive drive;
+    public final Superstructure superstructure; // elevator + rollers
+    public final Vision vision;
+    public final CommandDualSenseController controller =
+        new CommandDualSenseController(ControllerConstants.CONTROLLER_PORT);
 
-  public Robot() {
-    // ADVANTAGEKIT LOGGING:
-    Logger.recordMetadata("ProjectName", "2027-Shop-Project-4th-Period");
+    public Robot() {
+        // ADVANTAGEKIT LOGGING:
+        Logger.recordMetadata("ProjectName", "2027-Shop-Project-4th-Period");
 
-    switch (AkitConstants.CURRENT_MODE) {
-      case REAL:
-        //real robot: save logs + live data to advantagescope
-        Logger.addDataReceiver(new WPILOGWriter());
-        Logger.addDataReceiver(new NT4Publisher());
-        break;
-      case SIM:
-        //sim: live data to advantagescope
-        Logger.addDataReceiver(new NT4Publisher());
-        break;
-      case REPLAY:
-        //replay: reads old log, writes new one ending in _sim
-        setUseTiming(false);
-        String logPath = LogFileUtil.findReplayLog();
-        Logger.setReplaySource(new WPILOGReader(logPath));
-        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
-        break;
+        switch (AkitConstants.CURRENT_MODE) {
+            case REAL:
+                // real robot: save logs + live data to advantagescope
+                Logger.addDataReceiver(new WPILOGWriter());
+                Logger.addDataReceiver(new NT4Publisher());
+                break;
+            case SIM:
+                // sim: live data to advantagescope
+                Logger.addDataReceiver(new NT4Publisher());
+                break;
+            case REPLAY:
+                // replay: reads old log, writes new one ending in _sim
+                setUseTiming(false);
+                String logPath = LogFileUtil.findReplayLog();
+                Logger.setReplaySource(new WPILOGReader(logPath));
+                Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+                break;
+        }
+        Logger.start();
+
+        // REAL, SIM, OR REPLAY FOR EACH MECHANISM:
+        switch (AkitConstants.CURRENT_MODE) {
+            case REAL:
+                // systemcore CAN port the elevator + rollers are plugged into (placeholder)
+                // drive + gyro pick their own ports in DriveConstants
+                CANBus canBus = new CANBus(CANPort.CAN_S0);
+
+                drive =
+                    new Drive(
+                        new GyroIOPigeon2(),
+                        new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[0]),
+                        new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[1]),
+                        new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[2]),
+                        new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[3]));
+                superstructure =
+                    new Superstructure(new ElevatorIOTalonFX(canBus), new RollerIOTalonFX(canBus));
+                vision =
+                    createVision(
+                        new VisionIOPhoton(FRONT_LEFT_CAMERA),
+                        new VisionIOPhoton(FRONT_RIGHT_CAMERA),
+                        new VisionIOPhoton(BACK_CAMERA));
+                break;
+
+            case SIM:
+                drive =
+                    new Drive(
+                        new GyroIO() {},
+                        new ModuleIO() {},
+                        new ModuleIO() {},
+                        new ModuleIO() {},
+                        new ModuleIO() {});
+                superstructure = new Superstructure(new ElevatorIOSim(), new RollerIOSim());
+                vision = createVision(new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
+                break;
+
+            default:
+                // replay: empty IO, data comes from the log
+                drive =
+                    new Drive(
+                        new GyroIO() {},
+                        new ModuleIO() {},
+                        new ModuleIO() {},
+                        new ModuleIO() {},
+                        new ModuleIO() {});
+                superstructure = new Superstructure(new ElevatorIO() {}, new RollerIO() {});
+                vision = createVision(new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
+                break;
+        }
+
+        // when odometry gets reset, vision forgets its old heading history
+        drive.setPoseResetListener(
+            pose -> vision.resetHeading(Timer.getTimestamp(), pose.getRotation()));
+        // stands still when nothing else is driving
+        drive.setDefaultCommand(drive.stopCommand());
     }
-    Logger.start();
 
-    // REAL, SIM, OR REPLAY FOR EACH MECHANISM:
-    switch (AkitConstants.CURRENT_MODE) {
-      case REAL:
-        //systemcore CAN port the elevator + rollers are plugged into (placeholder)
-        //drive + gyro pick their own ports in DriveConstants
-        CANBus canBus = new CANBus(CANPort.CAN_S0);
-
-        drive =
-            new Drive(
-                new GyroIOPigeon2(),
-                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[0]),
-                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[1]),
-                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[2]),
-                new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[3]));
-        superstructure =
-            new Superstructure(new ElevatorIOTalonFX(canBus), new RollerIOTalonFX(canBus));
-        vision =
-            createVision(
-                new VisionIOPhoton(FRONT_LEFT_CAMERA),
-                new VisionIOPhoton(FRONT_RIGHT_CAMERA),
-                new VisionIOPhoton(BACK_CAMERA));
-        break;
-
-      case SIM:
-        drive =
-            new Drive(
-                new GyroIO() {},
-                new ModuleIO() {},
-                new ModuleIO() {},
-                new ModuleIO() {},
-                new ModuleIO() {});
-        superstructure = new Superstructure(new ElevatorIOSim(), new RollerIOSim());
-        vision = createVision(new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
-        break;
-
-      default:
-        //replay: empty IO, data comes from the log
-        drive =
-            new Drive(
-                new GyroIO() {},
-                new ModuleIO() {},
-                new ModuleIO() {},
-                new ModuleIO() {},
-                new ModuleIO() {});
-        superstructure = new Superstructure(new ElevatorIO() {}, new RollerIO() {});
-        vision = createVision(new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
-        break;
+    private Vision createVision(VisionIO frontLeft, VisionIO frontRight, VisionIO back) {
+        return new Vision(
+            drive::addVisionMeasurement,
+            drive::getRotation,
+            new VisionCamera(frontLeft, FRONT_LEFT_CAMERA),
+            new VisionCamera(frontRight, FRONT_RIGHT_CAMERA),
+            new VisionCamera(back, BACK_CAMERA));
     }
 
-    //when odometry gets reset, vision forgets its old heading history
-    drive.setPoseResetListener(
-        pose -> vision.resetHeading(Timer.getTimestamp(), pose.getRotation()));
-    //stands still when nothing else is driving
-    drive.setDefaultCommand(drive.stopCommand());
-  }
-
-  private Vision createVision(VisionIO frontLeft, VisionIO frontRight, VisionIO back) {
-    return new Vision(
-        drive::addVisionMeasurement,
-        drive::getRotation,
-        new VisionCamera(frontLeft, FRONT_LEFT_CAMERA),
-        new VisionCamera(frontRight, FRONT_RIGHT_CAMERA),
-        new VisionCamera(back, BACK_CAMERA));
-  }
-
-  //runs every 20ms
-  @Override
-  public void robotPeriodic() {
-    //reads all CAN sensor values for this loop
-    PhoenixUtil.refreshAllStatusSignals();
-    //runs commands v3 (buttons, commands, mechanism periodics)
-    Scheduler.getDefault().run();
-  }
+    // runs every 20ms
+    @Override
+    public void robotPeriodic() {
+        // reads all CAN sensor values for this loop
+        PhoenixUtil.refreshAllStatusSignals();
+        // runs commands v3 (buttons, commands, mechanism periodics)
+        Scheduler.getDefault().run();
+    }
 }

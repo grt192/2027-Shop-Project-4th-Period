@@ -14,9 +14,7 @@ public interface GyroIO {
         public boolean connected = false;
     }
 
-    default void updateInputs(GyroIOInputs inputs) {
-    }
+    default void updateInputs(GyroIOInputs inputs) {}
 
-    default void setYaw(double yawRot) {
-    }
+    default void setYaw(double yawRot) {}
 }

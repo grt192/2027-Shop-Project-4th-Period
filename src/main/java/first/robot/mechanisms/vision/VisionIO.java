@@ -28,12 +28,9 @@ public interface VisionIO {
         Transform3d altCameraToTag,
         double ambiguity) {}
 
-    default void updateInputs(VisionIOInputs inputs) {
-    }
+    default void updateInputs(VisionIOInputs inputs) {}
 
-    default void updateHeading(double timestamp, Rotation2d heading) {
-    }
+    default void updateHeading(double timestamp, Rotation2d heading) {}
 
-    default void resetHeading(double timestamp, Rotation2d heading) {
-    }
+    default void resetHeading(double timestamp, Rotation2d heading) {}
 }

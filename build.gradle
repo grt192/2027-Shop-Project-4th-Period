@@ -2,6 +2,7 @@ plugins {
     id "java"
     id "application"
     id "org.wpilib.GradleRIO" version "2027.0.0-alpha-8"
+    id "com.diffplug.spotless" version "8.6.0"
 }
 
 java {
@@ -116,3 +117,12 @@ jar {
 tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
+
+// Auto-format code on build using Eclipse formatter
+spotless {
+    java {
+        eclipse().configFile('config/dev/eclipse_java_formatter_config.xml')
+        target 'src/**/*.java'
+    }
+}
+compileJava.dependsOn spotlessApply
