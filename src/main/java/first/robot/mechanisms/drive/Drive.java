@@ -253,6 +253,12 @@ public class Drive implements Mechanism {
                 return; // no path (already there, or it didnt load)
             }
 
+            // pathplanner event markers are commands v2 (not in our project), so they crash the trajectory
+            // drop them, the auto opmode runs the elevator/roller steps itself
+            if (!path.getEventMarkers().isEmpty()) {
+                path = withoutEventMarkers(path);
+            }
+
             // red = flip the path to our side (checked now since the alliance is known by the time it runs)
             if (isRedAlliance() && !path.preventFlipping) {
                 path = path.flipPath();
@@ -326,6 +332,23 @@ public class Drive implements Mechanism {
             DriverStationErrors.reportError("Couldnt load path " + pathName + ": " + e.getMessage(), false);
             return null;
         }
+    }
+
+    // copy of a path with the same shape but no event markers
+    private static PathPlannerPath withoutEventMarkers(PathPlannerPath path) {
+        PathPlannerPath copy =
+            new PathPlannerPath(
+                path.getWaypoints(),
+                path.getRotationTargets(),
+                path.getPointTowardsZones(),
+                path.getConstraintZones(),
+                List.of(),
+                path.getGlobalConstraints(),
+                path.getIdealStartingState(),
+                path.getGoalEndState(),
+                path.isReversed());
+        copy.preventFlipping = path.preventFlipping;
+        return copy;
     }
 
     // follows a path that was already loaded (gets flipped on red like every other path)
