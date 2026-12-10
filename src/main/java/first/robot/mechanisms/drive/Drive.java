@@ -44,6 +44,8 @@ import org.wpilib.math.util.MathUtil;
 import org.wpilib.system.Timer;
 
 public class Drive implements Mechanism {
+
+
     // PATHPLANNER SETUP:
     // robot info pathplanner uses so paths have realistic speeds
     private static final RobotConfig ROBOT_CONFIG =
@@ -61,6 +63,8 @@ public class Drive implements Mechanism {
             DriveConstants.MODULE_TRANSLATIONS);
 
     // speed limits for paths made on the fly
+
+
     private static final PathConstraints PATH_CONSTRAINTS =
         new PathConstraints(
             MAX_VELOCITY_MPS,
@@ -113,6 +117,12 @@ public class Drive implements Mechanism {
         modules[1] = new Module(frIO, DriveConstants.MODULE_CONFIGS[1].name());
         modules[2] = new Module(blIO, DriveConstants.MODULE_CONFIGS[2].name());
         modules[3] = new Module(brIO, DriveConstants.MODULE_CONFIGS[3].name());
+
+        if (!ROBOT_CONFIG.hasValidConfig()) {
+            DriverStationErrors.reportWarning(
+                "PathPlanner app robot config doesnt match the code, check the alerts", false);
+
+        }
 
         for (int i = 0; i < 4; i++) {
             lastModulePositions[i] = new SwerveModulePosition();
