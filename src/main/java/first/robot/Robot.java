@@ -11,6 +11,7 @@ import first.robot.mechanisms.drive.Drive;
 import first.robot.mechanisms.drive.GyroIO;
 import first.robot.mechanisms.drive.GyroIOPigeon2;
 import first.robot.mechanisms.drive.ModuleIO;
+import first.robot.mechanisms.drive.ModuleIOSim;
 import first.robot.mechanisms.drive.ModuleIOTalonFX;
 import first.robot.mechanisms.elevator.ElevatorIO;
 import first.robot.mechanisms.elevator.ElevatorIOSim;
@@ -90,13 +91,14 @@ public class Robot extends LoggedOpModeRobot {
                 break;
 
             case SIM:
+                // no sim gyro, Drive gets the turning from the wheels instead
                 drive =
                     new Drive(
                         new GyroIO() {},
-                        new ModuleIO() {},
-                        new ModuleIO() {},
-                        new ModuleIO() {},
-                        new ModuleIO() {});
+                        new ModuleIOSim(),
+                        new ModuleIOSim(),
+                        new ModuleIOSim(),
+                        new ModuleIOSim());
                 superstructure = new Superstructure(new ElevatorIOSim(), new RollerIOSim());
                 vision = createVision(new VisionIO() {}, new VisionIO() {}, new VisionIO() {});
                 break;

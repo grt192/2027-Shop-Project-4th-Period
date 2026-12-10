@@ -1,0 +1,9 @@
+{
+  "name": "Shop Project Field",
+  "isFTC": false,
+  "coordinateSystem": "wall-blue",
+  "topLeft": [0, 0],
+  "bottomRight": [1335, 836],
+  "widthInches": 288,
+  "heightInches": 180
+}
