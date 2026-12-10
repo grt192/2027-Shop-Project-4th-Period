@@ -56,7 +56,7 @@ public class Drive implements Mechanism {
                 DriveConstants.WHEEL_RADIUS_METERS,
                 DriveConstants.MAX_LINEAR_SPEED_MPS,
                 WHEEL_COF,
-                DCMotor.getKrakenX60(1),
+                DCMotor.getKrakenX60Foc(1), // FOC bc the drive motors run with FOC on (ModuleIOTalonFX)
                 DriveConstants.Drive.GEAR_REDUCTION,
                 DriveConstants.Drive.STATOR_CURRENT_LIMIT_AMPS,
                 1),
