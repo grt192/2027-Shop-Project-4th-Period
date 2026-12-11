@@ -142,6 +142,38 @@ public class ElevatorSubsystem implements Mechanism {
             .named("Elevator.HoldTarget");
     }
 
+    // MANUAL CONTROL (manual teleop, no PID = no tuning):
+    // hold a button = fixed voltage, let go = hold voltage + brake mode
+    // the soft limits still stop it at the top/bottom
+
+    // runs the motors at a set voltage while held
+    // targetHeight follows the elevator so the PID hold doesnt jump if you switch opmodes later
+    public Command manualMove(double volts, String name) {
+        return runRepeatedly(() -> {
+            io.setVoltage(volts);
+            targetHeight = getHeight();
+        })
+            .named(name);
+    }
+
+    public Command manualUp() {
+        return manualMove(MANUAL_UP_VOLTS, "Elevator.ManualUp");
+    }
+
+    public Command manualDown() {
+        return manualMove(MANUAL_DOWN_VOLTS, "Elevator.ManualDown");
+    }
+
+    // what the elevator does when no button is held (manual teleop)
+    public Command manualHold() {
+        return manualMove(MANUAL_HOLD_VOLTS, "Elevator.ManualHold");
+    }
+
+    // swaps the PID hold default for the manual hold (only while the opmode that calls this is running)
+    public void useManualHold() {
+        setDefaultCommand(manualHold());
+    }
+
     // stops the motors completely (for testing)
     public Command stop() {
         return runRepeatedly(io::stop).named("Elevator.Stop");

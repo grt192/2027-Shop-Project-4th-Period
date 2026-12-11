@@ -33,6 +33,7 @@ public class ElevatorIOSim implements ElevatorIO {
         gearbox.getVoltage(SIM_CARRIAGE_MASS_KG * 9.81 * DRUM_RADIUS_METERS / GEAR_RATIO, 0.0);
 
     private boolean closedLoop = false;
+    private double openLoopVolts = 0.0; // manual voltage (when not using PID)
     private double targetRotations = 0.0;
     private double appliedVolts = 0.0;
     private double encoderOffsetRotations = 0.0; // lets resetRotations() work like the real encoder
@@ -48,7 +49,9 @@ public class ElevatorIOSim implements ElevatorIO {
         if (closedLoop) {
             appliedVolts = pid.calculate(simMotorRotations(), targetRotations) + simKG;
         } else {
-            appliedVolts = 0.0;
+            // manual voltage, plus the gravity volts so the sim acts like brake mode holding it
+            // (the sim doesnt simulate brake mode, without this it would just fall)
+            appliedVolts = openLoopVolts + simKG;
         }
         appliedVolts = Math.clamp(appliedVolts, -MAX_VOLTAGE, MAX_VOLTAGE);
 
@@ -88,8 +91,15 @@ public class ElevatorIOSim implements ElevatorIO {
     }
 
     @Override
+    public void setVoltage(double volts) {
+        closedLoop = false;
+        openLoopVolts = volts;
+    }
+
+    @Override
     public void stop() {
         closedLoop = false;
+        openLoopVolts = 0.0;
     }
 
     @Override

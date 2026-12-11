@@ -109,6 +109,7 @@ public class Drive implements Mechanism {
     private Consumer<Pose2d> poseResetListener = pose -> {
     };
     private Rotation2d driverHeadingOffset = Rotation2d.ZERO;
+    private Rotation2d gyroForwardOffset = Rotation2d.ZERO; // for gyro-only driving (manual teleop)
     private Optional<Alliance> appliedAlliance = Optional.empty();
 
     public Drive(GyroIO gyroIO, ModuleIO flIO, ModuleIO frIO, ModuleIO blIO, ModuleIO brIO) {
@@ -157,6 +158,7 @@ public class Drive implements Mechanism {
         Logger.recordOutput("Drive/Heading/Field", getRotation());
         Logger.recordOutput("Drive/Heading/DriverOffset", driverHeadingOffset);
         Logger.recordOutput("Drive/Heading/Driver", getDriverHeading());
+        Logger.recordOutput("Drive/Heading/GyroOnly", getGyroHeading());
         Logger.recordOutput("Drive/MeasuredStates", getModuleVelocities());
         Logger.recordOutput("Drive/MeasuredChassisVelocities", getChassisVelocities());
     }
@@ -198,6 +200,22 @@ public class Drive implements Mechanism {
     }
 
     public Command joystickDrive(DoubleSupplier xSupplier, DoubleSupplier ySupplier, DoubleSupplier omegaSupplier) {
+        return joystickDrive(xSupplier, ySupplier, omegaSupplier, this::getDriverHeading, "Drive.JoystickDrive");
+    }
+
+    // field-relative driving that ONLY uses the gyro (no odometry, no vision, no apriltags)
+    // forward = the way the robot faced when the code started or when resetGyroHeading was pressed
+    public Command gyroJoystickDrive(DoubleSupplier xSupplier, DoubleSupplier ySupplier, DoubleSupplier omegaSupplier) {
+        return joystickDrive(xSupplier, ySupplier, omegaSupplier, this::getGyroHeading, "Drive.GyroJoystickDrive");
+    }
+
+    // same joystick driving, heading = which way the code thinks the robot faces
+    private Command joystickDrive(
+        DoubleSupplier xSupplier,
+        DoubleSupplier ySupplier,
+        DoubleSupplier omegaSupplier,
+        Supplier<Rotation2d> heading,
+        String name) {
         return run(coroutine -> {
             double lastInputTime = Timer.getTimestamp();
             while (true) {
@@ -222,12 +240,12 @@ public class Drive implements Mechanism {
                     magnitude * Math.cos(direction) * DriveConstants.MAX_LINEAR_SPEED_MPS,
                     magnitude * Math.sin(direction) * DriveConstants.MAX_LINEAR_SPEED_MPS,
                     omega * DriveConstants.MAX_ANGULAR_SPEED_RAD_PER_SEC);
-                runVelocity(fieldRelative.toRobotRelative(getDriverHeading()));
+                runVelocity(fieldRelative.toRobotRelative(heading.get()));
                 coroutine.yield();
             }
         })
             .whenCanceled(this::stop)
-            .named("Drive.JoystickDrive");
+            .named(name);
     }
 
     public Command stopCommand() {
@@ -408,6 +426,18 @@ public class Drive implements Mechanism {
 
     public static Rotation2d getAllianceForward(Alliance alliance) {
         return alliance == Alliance.RED ? Rotation2d.PI : Rotation2d.ZERO;
+    }
+
+    // GYRO-ONLY HEADING (manual teleop):
+    // raw gyro angle minus where "forward" was set, never touched by odometry or vision
+    public Rotation2d getGyroHeading() {
+        return rawGyroRotation.minus(gyroForwardOffset);
+    }
+
+    // way the robot faces right now = forward (for gyro-only driving)
+    public Command resetGyroHeadingCommand() {
+        return Command.noRequirements(coroutine -> gyroForwardOffset = rawGyroRotation)
+            .named("Drive.ResetGyroHeading");
     }
 
     public Rotation2d getDriverHeading() {

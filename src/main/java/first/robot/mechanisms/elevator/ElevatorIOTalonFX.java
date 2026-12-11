@@ -11,6 +11,7 @@ import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.NeutralOut;
 import com.ctre.phoenix6.controls.PositionVoltage;
+import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.CANrange;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.GravityTypeValue;
@@ -25,6 +26,7 @@ public class ElevatorIOTalonFX implements ElevatorIO {
 
     // control requests are reused every loop
     private final PositionVoltage positionRequest = new PositionVoltage(0).withSlot(0);
+    private final VoltageOut voltageRequest = new VoltageOut(0);
     private final NeutralOut stopRequest = new NeutralOut();
 
     // status signals = values the devices send back to us
@@ -123,6 +125,12 @@ public class ElevatorIOTalonFX implements ElevatorIO {
     @Override
     public void setTargetRotations(double rotations) {
         leader.setControl(positionRequest.withPosition(rotations));
+    }
+
+    @Override
+    public void setVoltage(double volts) {
+        // the talonfx soft limits still block this past the top/bottom
+        leader.setControl(voltageRequest.withOutput(volts));
     }
 
     @Override

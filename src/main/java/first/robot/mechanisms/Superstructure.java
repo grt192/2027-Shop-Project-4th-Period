@@ -53,6 +53,25 @@ public class Superstructure implements Mechanism {
         return run(coroutine -> coroutine.await(roller.outtake())).named("Superstructure.Outtake");
     }
 
+    // ---------------- manual elevator (manual teleop, no PID) ----------------
+    // noRequirements = doesnt lock the whole superstructure,
+    // so you can move the elevator AND run the rollers at the same time
+    public Command elevatorUp() {
+        return Command.noRequirements(coroutine -> coroutine.await(elevator.manualUp()))
+            .named("Superstructure.ElevatorUp");
+    }
+
+    public Command elevatorDown() {
+        return Command.noRequirements(coroutine -> coroutine.await(elevator.manualDown()))
+            .named("Superstructure.ElevatorDown");
+    }
+
+    // when no button is held, the elevator uses the manual hold instead of the PID hold
+    // call this in the manual teleop's constructor (only lasts while that opmode is running)
+    public void useManualElevator() {
+        elevator.useManualHold();
+    }
+
     // ---------------- combined commands ----------------
     // full intake: go to human intake height, THEN run the rollers inward until cancelled
     public Command fullIntake() {

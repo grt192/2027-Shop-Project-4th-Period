@@ -30,6 +30,9 @@ public interface ElevatorIO {
     // tells the motors to go to (and hold) a position in motor rotations
     public default void setTargetRotations(double rotations) {}
 
+    // runs the motors at a set voltage, no PID (manual control, soft limits still apply)
+    public default void setVoltage(double volts) {}
+
     // stops powering the motors (brake mode still holds a little)
     public default void stop() {}
 
