@@ -10,8 +10,8 @@ public final class ElevatorConstants {
 
     // CAN IDs (the CAN bus itself is made in Robot.java)
     public static final int LEADER_ID = 1;
-    public static final int FOLLOWER_ID = 2;
-    public static final int CANRANGE_ID = 5;
+    public static final int FOLLOWER_ID = 13;
+    public static final int CANRANGE_ID = 17;
 
 
     // MOTOR DIRECTION

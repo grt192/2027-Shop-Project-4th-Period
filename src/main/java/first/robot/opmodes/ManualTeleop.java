@@ -4,7 +4,7 @@ import first.robot.Robot;
 import org.wpilib.opmode.OpMode;
 import org.wpilib.opmode.Teleop;
 
-// simple teleop: everything is driver controlled, nothing needs tuning
+// manual teleop: everything is driver controlled, nothing needs tuning
 // no odometry, no vision, no apriltags, no elevator PID
 //
 // CONTROLS (PS5):

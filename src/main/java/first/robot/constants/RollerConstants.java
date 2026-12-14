@@ -8,8 +8,8 @@ public final class RollerConstants {
 
     // CAN:
     // CAN IDs (the CAN bus itself is made in Robot.java)
-    public static final int TOP_ROLLER_ID = 3;
-    public static final int BOTTOM_ROLLER_ID = 4;
+    public static final int TOP_ROLLER_ID = 15;
+    public static final int BOTTOM_ROLLER_ID = 16;
 
     // MOTOR DIRECTION
     // INTAKE_VOLTAGE pulls the game piece IN
