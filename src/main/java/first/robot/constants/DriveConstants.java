@@ -7,7 +7,7 @@ import org.wpilib.math.geometry.Translation2d;
 public final class DriveConstants {
     private DriveConstants() {}
 
-    public static final double STATUS_FREQUENCY_HZ = 100.0;
+    public static final double STATUS_FREQUENCY_HZ = 50.0;
     public static final double LOOP_PERIOD_SECS = 0.02;
 
     public static final double TRACK_WIDTH_X_METERS = 0.64643; // SP4 wiki: axles 12.725 in from center (25.45 in apart)
@@ -36,7 +36,8 @@ public final class DriveConstants {
         public static final double STATOR_CURRENT_LIMIT_AMPS = 200.0;
         public static final double PEAK_TORQUE_CURRENT_AMPS = 120.0;
 
-        public static final PIDConstants DEFAULT_PID = PIDConstants.ZERO.withKP(9.5).withKD(0.1).withKS(0.5).withKV(0.12);
+        /** torque current gains: amps per wheel rps */
+        public static final PIDConstants DEFAULT_PID = PIDConstants.ZERO.withKP(9.5).withKD(0.1).withKS(0.5).withKV(0.99);
     }
 
     public static final class Steer {

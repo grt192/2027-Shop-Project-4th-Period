@@ -9,8 +9,9 @@ import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.controls.PositionTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.PositionVoltage;
-import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.ParentDevice;
@@ -44,8 +45,8 @@ public class ModuleIOTalonFX implements ModuleIO {
     private final TalonFXConfiguration steerConfig = new TalonFXConfiguration();
 
     private final VoltageOut voltageRequest = new VoltageOut(0.0).withEnableFOC(true);
-    private final VelocityVoltage velocityRequest = new VelocityVoltage(0.0).withEnableFOC(true);
-    private final PositionVoltage positionRequest = new PositionVoltage(0.0).withEnableFOC(true);
+    private final VelocityTorqueCurrentFOC velocityRequest = new VelocityTorqueCurrentFOC(0.0);
+    private final PositionTorqueCurrentFOC positionRequest = new PositionTorqueCurrentFOC(0.0);
 
     private final StatusSignal<Angle> drivePosition;
     private final StatusSignal<AngularVelocity> driveVelocity;

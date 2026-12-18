@@ -50,7 +50,7 @@ public class Robot extends LoggedOpModeRobot {
         switch (AkitConstants.CURRENT_MODE) {
             case REAL:
                 // real robot: save logs + live data to advantagescope
-                Logger.addDataReceiver(new WPILOGWriter());
+                Logger.addDataReceiver(new WPILOGWriter("/home/systemcore/logs"));
                 Logger.addDataReceiver(new NT4Publisher());
                 break;
             case SIM:
