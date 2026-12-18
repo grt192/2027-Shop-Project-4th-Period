@@ -51,7 +51,7 @@ public final class DriveConstants {
 
     public static final class Gyro {
         public static final int PIGEON_ID = 24;
-        public static final CANPort CAN_PORT = CANPort.CAN_S0;
+        public static final CANPort CAN_PORT = RobotConstants.GYRO_CAN_PORT; // change in RobotConstants
     }
 
     public record ModuleConfig(
@@ -63,10 +63,11 @@ public final class DriveConstants {
         boolean steerInverted,
         boolean encoderInverted) {}
 
+    // swerve CAN port is set in RobotConstants
     public static final ModuleConfig[] MODULE_CONFIGS = {
-            new ModuleConfig("FL", CANPort.CAN_S0, 0, 1, 8, true, false),
-            new ModuleConfig("FR", CANPort.CAN_S0, 2, 3, 9, true, false),
-            new ModuleConfig("BL", CANPort.CAN_S0, 4, 5, 10, true, false),
-            new ModuleConfig("BR", CANPort.CAN_S0, 6, 7, 11, true, false),
+            new ModuleConfig("FL", RobotConstants.SWERVE_CAN_PORT, 0, 1, 8, true, false),
+            new ModuleConfig("FR", RobotConstants.SWERVE_CAN_PORT, 2, 3, 9, true, false),
+            new ModuleConfig("BL", RobotConstants.SWERVE_CAN_PORT, 4, 5, 10, true, false),
+            new ModuleConfig("BR", RobotConstants.SWERVE_CAN_PORT, 6, 7, 11, true, false),
     };
 }

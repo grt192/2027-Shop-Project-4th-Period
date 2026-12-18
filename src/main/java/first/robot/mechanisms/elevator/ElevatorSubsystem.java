@@ -22,6 +22,9 @@ public class ElevatorSubsystem implements Mechanism {
     private double targetHeight = HOME_HEIGHT; // where the elevator is trying to go (meters)
     private boolean wasEnabled = false; // to catch the moment the robot gets enabled
     private boolean zeroCheckOK = true; // false if the encoder and CANrange disagreed on enable
+    private double targetRotations = ZERO_ROTATIONS; // PID manual teleop target (rotations, no meters)
+
+    private static final double LOOP_PERIOD_SECS = 0.02;
 
     public ElevatorSubsystem(ElevatorIO io) {
         this.io = io;
@@ -59,6 +62,8 @@ public class ElevatorSubsystem implements Mechanism {
         boolean enabled = RobotState.isEnabled();
         if (enabled && !wasEnabled) {
             checkZero();
+            // PID manual teleop starts holding wherever the elevator is right now (no jump)
+            targetRotations = clampRotations(getRotations());
         }
         wasEnabled = enabled;
 
@@ -70,6 +75,8 @@ public class ElevatorSubsystem implements Mechanism {
         Logger.recordOutput("Elevator/EncoderMinusCanrangeMeters", getHeight() - getCanrangeHeight());
         Logger.recordOutput("Elevator/AtTarget", atTarget());
         Logger.recordOutput("Elevator/ZeroCheckOK", zeroCheckOK);
+        Logger.recordOutput("Elevator/PIDTargetRotations", targetRotations);
+        Logger.recordOutput("Elevator/AtPIDTargetRotations", atTargetRotations());
     }
 
     // compares encoder height to CANrange height, warns on the driver station if theyre too far apart
@@ -167,6 +174,73 @@ public class ElevatorSubsystem implements Mechanism {
     // what the elevator does when no button is held (manual teleop)
     public Command manualHold() {
         return manualMove(MANUAL_HOLD_VOLTS, "Elevator.ManualHold");
+    }
+
+    // ROTATION PID (manual teleop presets + PID manual teleop, everything in ROTATIONS, no meters):
+    // keeps a target inside the soft limits
+    private static double clampRotations(double rotations) {
+        return Math.clamp(rotations, MIN_ROTATIONS, MAX_ROTATIONS);
+    }
+
+    // true when the elevator is within ROTATION_TOLERANCE of the PID target
+    public boolean atTargetRotations() {
+        return Math.abs(getRotations() - targetRotations) < ROTATION_TOLERANCE;
+    }
+
+    // default in the PID manual teleop: PID holds the target rotations
+    public Command holdRotations() {
+        return runRepeatedly(() -> io.setTargetRotations(targetRotations))
+            .named("Elevator.HoldRotations");
+    }
+
+    // R1/R2: moves the PID target up/down at a set speed while held, the PID follows it
+    // let go = holdRotations keeps it right there
+    public Command jog(double rotationsPerSec, String name) {
+        return runRepeatedly(() -> {
+            targetRotations = clampRotations(targetRotations + rotationsPerSec * LOOP_PERIOD_SECS);
+            io.setTargetRotations(targetRotations);
+        })
+            .named(name);
+    }
+
+    public Command jogUp() {
+        return jog(JOG_ROTATIONS_PER_SEC, "Elevator.JogUp");
+    }
+
+    public Command jogDown() {
+        return jog(-JOG_ROTATIONS_PER_SEC, "Elevator.JogDown");
+    }
+
+    // goes to a target in rotations and KEEPS holding it (never finishes on its own)
+    // R1/R2 cancel it bc they also use the elevator
+    public Command moveToRotations(double rotations, String name) {
+        return runRepeatedly(() -> {
+            targetRotations = clampRotations(rotations);
+            io.setTargetRotations(targetRotations);
+        })
+            .named(name);
+    }
+
+    public Command toHighShelfRotations() {
+        return moveToRotations(HIGH_SHELF_ROTATIONS, "Elevator.HighShelfRotations");
+    }
+
+    public Command toZeroRotations() {
+        return moveToRotations(ZERO_ROTATIONS, "Elevator.ZeroRotations");
+    }
+
+    // swaps the default for the rotation PID hold (only while the opmode that calls this is running)
+    public void useRotationHold() {
+        setDefaultCommand(holdRotations());
+    }
+
+    // DO NOTHING: sends nothing at all to the motors (for testing / phoenix tuner)
+    public Command doNothing() {
+        return run(coroutine -> coroutine.park()).named("Elevator.DoNothing");
+    }
+
+    public void useIdle() {
+        setDefaultCommand(doNothing());
     }
 
     // swaps the PID hold default for the manual hold (only while the opmode that calls this is running)

@@ -4,8 +4,9 @@ import first.robot.Robot;
 import org.wpilib.opmode.OpMode;
 import org.wpilib.opmode.Teleop;
 
-// manual teleop: everything is driver controlled, nothing needs tuning
-// no odometry, no vision, no apriltags, no elevator PID
+// manual teleop: everything is driver controlled
+// no odometry, no vision, no apriltags
+// elevator PID is only used by the triangle/cross presets (in ROTATIONS)
 //
 // CONTROLS (PS5):
 // left stick = drive (field relative, gyro only)
@@ -16,6 +17,8 @@ import org.wpilib.opmode.Teleop;
 // R1 (hold) = elevator up (slow)
 // R2 (hold) = elevator down (slow)
 // let go of R1/R2 = elevator holds where it is (brake mode), soft limits stop it at top/bottom
+// triangle = elevator to HIGH_SHELF_ROTATIONS (32), PID keeps holding until R1/R2 is pressed
+// cross = elevator to ZERO_ROTATIONS (0), PID keeps holding until R1/R2 is pressed
 @Teleop(name = "Manual Teleop")
 public class ManualTeleop implements OpMode {
 
@@ -43,5 +46,9 @@ public class ManualTeleop implements OpMode {
         controller.L2().whileTrue(superstructure.outtake());
         controller.R1().whileTrue(superstructure.elevatorUp());
         controller.R2().whileTrue(superstructure.elevatorDown());
+
+        // elevator presets (PID, rotations), press once
+        controller.triangle().onTrue(superstructure.elevatorToHighShelfRotations());
+        controller.cross().onTrue(superstructure.elevatorToZeroRotations());
     }
 }

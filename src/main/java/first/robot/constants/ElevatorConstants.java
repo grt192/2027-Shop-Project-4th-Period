@@ -62,6 +62,14 @@ public final class ElevatorConstants {
     // gravity (volts)
     public static final double KG = 0.0;
 
+    // PID MANUAL TELEOP (everything in ROTATIONS, no meters):
+    public static final double HIGH_SHELF_ROTATIONS = 32.0; // triangle, tested on robot
+    public static final double ZERO_ROTATIONS = 0.0; // cross, all the way down
+    // how fast R1/R2 move the PID target (rotations per second)
+    public static final double JOG_ROTATIONS_PER_SEC = 10.0;
+    // how close counts as "at the target" (rotations), only for logging
+    public static final double ROTATION_TOLERANCE = 0.5;
+
     // MANUAL CONTROL (manual teleop, no PID):
     // volts while holding the button, raise/lower to go faster/slower
     public static final double MANUAL_UP_VOLTS = 2.0; // R1, slow up

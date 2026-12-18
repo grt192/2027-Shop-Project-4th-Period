@@ -6,6 +6,7 @@ import com.ctre.phoenix6.CANBus;
 import first.robot.constants.AkitConstants;
 import first.robot.constants.ControllerConstants;
 import first.robot.constants.DriveConstants;
+import first.robot.constants.RobotConstants;
 import first.robot.mechanisms.Superstructure;
 import first.robot.mechanisms.drive.Drive;
 import first.robot.mechanisms.drive.GyroIO;
@@ -32,7 +33,6 @@ import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.button.CommandDualSenseController;
-import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.system.Timer;
 
 public class Robot extends LoggedOpModeRobot {
@@ -70,17 +70,28 @@ public class Robot extends LoggedOpModeRobot {
         // REAL, SIM, OR REPLAY FOR EACH MECHANISM:
         switch (AkitConstants.CURRENT_MODE) {
             case REAL:
-                // systemcore CAN port the elevator + rollers are plugged into (placeholder)
-                // drive + gyro pick their own ports in DriveConstants
-                CANBus canBus = new CANBus(CANPort.CAN_S0);
+                // CAN bus for the elevator + rollers (port set in RobotConstants)
+                // swerve + gyro ports are also set in RobotConstants
+                CANBus canBus = new CANBus(RobotConstants.MECH_CAN_PORT);
 
-                drive =
-                    new Drive(
-                        new GyroIOPigeon2(),
-                        new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[0]),
-                        new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[1]),
-                        new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[2]),
-                        new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[3]));
+                if (RobotConstants.SWERVE_ENABLED) {
+                    drive =
+                        new Drive(
+                            new GyroIOPigeon2(),
+                            new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[0]),
+                            new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[1]),
+                            new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[2]),
+                            new ModuleIOTalonFX(DriveConstants.MODULE_CONFIGS[3]));
+                } else {
+                    // swerve turned off: empty IO, nothing is sent to the swerve motors or pigeon
+                    drive =
+                        new Drive(
+                            new GyroIO() {},
+                            new ModuleIO() {},
+                            new ModuleIO() {},
+                            new ModuleIO() {},
+                            new ModuleIO() {});
+                }
                 superstructure =
                     new Superstructure(new ElevatorIOTalonFX(canBus), new RollerIOTalonFX(canBus));
                 vision =

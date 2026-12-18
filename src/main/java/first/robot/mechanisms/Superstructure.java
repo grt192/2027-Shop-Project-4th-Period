@@ -66,6 +66,42 @@ public class Superstructure implements Mechanism {
             .named("Superstructure.ElevatorDown");
     }
 
+    // ---------------- rotation PID elevator (both manual teleops, all in ROTATIONS) ----------------
+    // noRequirements again so the elevator and rollers can run at the same time
+    public Command elevatorJogUp() {
+        return Command.noRequirements(coroutine -> coroutine.await(elevator.jogUp()))
+            .named("Superstructure.ElevatorJogUp");
+    }
+
+    public Command elevatorJogDown() {
+        return Command.noRequirements(coroutine -> coroutine.await(elevator.jogDown()))
+            .named("Superstructure.ElevatorJogDown");
+    }
+
+    // triangle in both manual teleops: HIGH_SHELF_ROTATIONS, keeps holding until R1/R2 is pressed
+    public Command elevatorToHighShelfRotations() {
+        return Command.noRequirements(coroutine -> coroutine.await(elevator.toHighShelfRotations()))
+            .named("Superstructure.ElevatorToHighShelfRotations");
+    }
+
+    // cross in both manual teleops: ZERO_ROTATIONS, keeps holding until R1/R2 is pressed
+    public Command elevatorToZeroRotations() {
+        return Command.noRequirements(coroutine -> coroutine.await(elevator.toZeroRotations()))
+            .named("Superstructure.ElevatorToZeroRotations");
+    }
+
+    // when no button is held, the PID holds the target rotations
+    // call this in the PID manual teleop's constructor (only lasts while that opmode is running)
+    public void usePIDElevator() {
+        elevator.useRotationHold();
+    }
+
+    // do nothing opmode: elevator + rollers get no commands at all
+    public void useIdle() {
+        elevator.useIdle();
+        roller.useIdle();
+    }
+
     // when no button is held, the elevator uses the manual hold instead of the PID hold
     // call this in the manual teleop's constructor (only lasts while that opmode is running)
     public void useManualElevator() {

@@ -248,6 +248,12 @@ public class Drive implements Mechanism {
             .named(name);
     }
 
+    // DO NOTHING: sends nothing at all to the swerve motors (for testing / phoenix tuner)
+    // only lasts while the opmode that calls useIdle is running
+    public void useIdle() {
+        setDefaultCommand(run(coroutine -> coroutine.park()).named("Drive.DoNothing"));
+    }
+
     public Command stopCommand() {
         return runRepeatedly(this::stop).named("Drive.Stop");
     }

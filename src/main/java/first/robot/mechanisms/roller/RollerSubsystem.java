@@ -47,6 +47,15 @@ public class RollerSubsystem implements Mechanism {
             .named("Roller.Outtake");
     }
 
+    // DO NOTHING: sends nothing at all to the motors (for testing / phoenix tuner)
+    public Command doNothing() {
+        return run(coroutine -> coroutine.park()).named("Roller.DoNothing");
+    }
+
+    public void useIdle() {
+        setDefaultCommand(doNothing());
+    }
+
     // default command: rollers off
     public Command stop() {
         return runRepeatedly(io::stop).named("Roller.Stop");
