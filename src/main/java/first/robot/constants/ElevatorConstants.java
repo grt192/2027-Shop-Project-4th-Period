@@ -9,7 +9,7 @@ public final class ElevatorConstants {
     // CAN:
 
     // CAN IDs (the CAN bus itself is made in Robot.java)
-    public static final int LEADER_ID = 15;
+    public static final int LEADER_ID = 14;
     public static final int FOLLOWER_ID = 13;
     public static final int CANRANGE_ID = 17;
 
@@ -56,11 +56,11 @@ public final class ElevatorConstants {
 
     // PID and gravity for tuning:
     // volts per motor rotation of error (the motors work in rotations now, not meters)
-    public static final double KP = 0.64;
+    public static final double KP = 0.7;
     public static final double KI = 0.0;
-    public static final double KD = 0.0;
+    public static final double KD = 0.003;
     // gravity (volts)
-    public static final double KG = 0.3;
+    public static final double KG = 0.0;
 
     // MANUAL CONTROL (manual teleop, no PID):
     // volts while holding the button, raise/lower to go faster/slower
@@ -92,6 +92,6 @@ public final class ElevatorConstants {
     // rough weight of everything the elevator lifts (kg)
     public static final double SIM_CARRIAGE_MASS_KG = 4.0;
     // sim PID (the sim doesnt use the talonfx PID, so it has its own), volts per motor rotation
-    public static final double SIM_KP = 1.28;
+    public static final double SIM_KP = 0.7;
     public static final double SIM_KD = 0.0;
 }

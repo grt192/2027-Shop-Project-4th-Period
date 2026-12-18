@@ -20,11 +20,11 @@ public final class RollerConstants {
 
     // speeds (in volts -12 to 12)
     // tune on robot
-    public static final double INTAKE_VOLTAGE = 12.0;
-    public static final double OUTTAKE_VOLTAGE = -12.0; // negative = balls out
+    public static final double INTAKE_VOLTAGE = 4.2;
+    public static final double OUTTAKE_VOLTAGE = -1.8; // negative = balls out
 
     // SAFETY LIMITS
-    public static final double STATOR_CURRENT_LIMIT_AMPS = 30.0; // effects output of motor (torque)
+    public static final double STATOR_CURRENT_LIMIT_AMPS = 40.0; // effects output of motor (torque)
 
     // SIM ONLY:
     // motor rotations per roller rotation
