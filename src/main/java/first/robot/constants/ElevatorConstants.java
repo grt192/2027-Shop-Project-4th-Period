@@ -72,7 +72,7 @@ public final class ElevatorConstants {
 
     // MANUAL CONTROL (manual teleop, no PID):
     // volts while holding the button, raise/lower to go faster/slower
-    public static final double MANUAL_UP_VOLTS = 2.0; // R1, slow up
+    public static final double MANUAL_UP_VOLTS = 2.0; // R1, slow up FOR MANUAL AN PID MANUAL TELEOP
     public static final double MANUAL_DOWN_VOLTS = -1.0; // R2, slow down (gravity helps going down)
     // volts when no button is held, 0 = just brake mode
     // if it slowly slides down on the robot, raise this a little (try 0.2-0.4)

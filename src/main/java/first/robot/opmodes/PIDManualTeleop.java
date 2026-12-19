@@ -52,5 +52,6 @@ public class PIDManualTeleop implements OpMode {
         // elevator presets (rotations), press once
         controller.triangle().onTrue(superstructure.elevatorToHighShelfRotations());
         controller.cross().onTrue(superstructure.elevatorToZeroRotations());
+        // press to high/low
     }
 }
